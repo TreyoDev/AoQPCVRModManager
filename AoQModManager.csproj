@@ -36,6 +36,11 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="modsmenu">
+      <LogicalName>AoQModManager.modsmenu</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="0Harmony, Version=2.9.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\AoQModTemplate\Libraries\0Harmony.dll</HintPath>
@@ -73,6 +78,9 @@
     <Reference Include="UnityEngine.AnimationModule">
       <HintPath>..\AoQModTemplate\Libraries\UnityEngine.AnimationModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>..\AoQModTemplate\Libraries\UnityEngine.AssetBundleModule.dll</HintPath>
+    </Reference>
     <Reference Include="UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\AoQModTemplate\Libraries\UnityEngine.TextRenderingModule.dll</HintPath>
@@ -81,4 +89,9 @@
     <Reference Include="System.Configuration" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="C:\DevStuff\Modding\MyAOQMods\AoQ_PCVR_v0_5_0\BepInEx\plugins"
+          OverwriteReadOnlyFiles="true" />
+  </Target>
 </Project>

@@ -1,4 +1,6 @@
 using System.Collections;
+using System.IO;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
@@ -11,56 +13,42 @@ namespace AoQModManager
 {
     public class ModMenuManager : MonoBehaviour
     {
-        // ── Layout variables ──────────────────────────────────────────────────────
-        // PosX/PosY  = position of the element's centre relative to its parent's centre.
-        // Width/Height = element size.
-        // These match exactly what Unity's inspector shows when an object has a
-        // centre-centre anchor.  Leave Width = 0 to keep an element's original size/pos.
-        //
-        // Units are whatever the canvas uses — same space as the button anchoredPositions
-        // (e.g. buttons are spaced 0.04 apart, so the whole panel is roughly 0.3 wide).
-
-        // Mod-list scroll view (inside the Mods sub-panel)
-        static float ModListScrollPosX   = 0.001f;
-        static float ModListScrollPosY   = 0.2f;
-        static float ModListScrollWidth  = 0f;   // 0 = keep original
-        static float ModListScrollHeight = 0f;
-
-        // Config-entry scroll view (inside the Config sub-panel, left side)
-        static float CfgListScrollPosX   = 0f;
-        static float CfgListScrollPosY   = 0f;
-        static float CfgListScrollWidth  = 0f;   // 0 = keep original
-        static float CfgListScrollHeight = 0f;
-
-        // Enabled/Disabled toggle button (right side of the Config sub-panel)
-        static float BoolTogglePosX   = 0f;
-        static float BoolTogglePosY   = 0f;
-        static float BoolToggleWidth  = 0.08f;   // must be non-zero — new element has no natural size
-        static float BoolToggleHeight = 0.04f;
-
-        // Mod-panel background (BackgroundFront of the cloned Rewards panel)
-        // Scale values: 1.0 = original size, 0.5 = half size, 0.0 = hidden.
-        // Same approach as MenuFrontScaleY — coordinate-system-agnostic.
-        static float PanelBgScaleX = 1.0f;
-        static float PanelBgScaleY = 1.0f;
-
-        // InteractMenu background (MenuFront)
+        // ── InteractMenu layout ───────────────────────────────────────────────────
         static float MenuFrontPosY   = 0.215f;
         static float MenuFrontScaleY = 0.34f;
         // ─────────────────────────────────────────────────────────────────────────
 
-        private GameObject _modMenuPanel;
-        private Transform  _interactMenu;
+        private static AssetBundle _bundle;
 
-        private Transform  _modListChild;
-        private Transform  _modListContent;
-        private GameObject _modListItemTemplate;
+        private GameObject      _modMenuPanel;
+        private Transform       _interactMenu;
 
-        private Transform  _configViewChild;
-        private Transform  _configListContent;
-        private GameObject _boolToggleBtn;
+        // ── Configure Mods ────────────────────────────────────────────────────────
+        private Transform       _modListContent;
+        private Transform       _configListContent;
+        private PluginInfo      _selfPluginInfo;        // AoQ Mod Manager's own PluginInfo for auto-select
+        private GameObject      _modListItemTemplate;   // Button_Template from mod scroll
+        private GameObject      _configItemTemplate;    // Button_Template from config scroll
+        private Transform       _interactionsHolder;    // ConfigInteractionsHolder
+        private GameObject      _boolWidget;            // …/bool
+        private GameObject      _intFloatWidget;        // …/int/float
+        private GameObject      _stringWidget;          // …/string
+        private TextMeshProUGUI _selectedModLabel;      // ModConfigsScrollLabel
+        private TextMeshProUGUI _selectedCfgLabel;      // SelectedConfigName
+        private TextMeshProUGUI _descriptionLabel;      // WhiteBackground/ModCfgDescText
+        private GameObject      _selectedCfgBtn;
 
-        private Button     _panelBackBtn;
+        // ── Manage Mods ───────────────────────────────────────────────────────────
+        private Transform       _manageListContent;
+        private GameObject      _manageItemTemplate;    // Button_Template from manage scroll
+
+        // ── Overlay colors ────────────────────────────────────────────────────────
+        private static readonly Color OverlaySelected = new Color(0.55f, 0.55f, 0.55f, 0.55f);
+        private static readonly Color OverlayDisabled = new Color(0f,    0f,    0f,    0.45f);
+        private static readonly Color OverlayEnabled  = new Color(0f,    0.7f,  0f,    0.30f);
+        private static readonly Color OverlayOff      = new Color(0.7f,  0f,    0f,    0.30f);
+
+        // ─────────────────────────────────────────────────────────────────────────
 
         private void OnEnable()  { SceneManager.sceneLoaded += OnSceneLoaded; }
         private void OnDisable() { SceneManager.sceneLoaded -= OnSceneLoaded; }
@@ -83,11 +71,7 @@ namespace AoQModManager
                 attempts++;
             }
 
-            if (nonInteractMenu == null)
-            {
-                Plugin.Log.LogInfo("[ModMenu] NonInteractMenu not found in this scene, skipping.");
-                yield break;
-            }
+            if (nonInteractMenu == null) { Plugin.Log.LogWarning("[ModMenu] NonInteractMenu not found."); yield break; }
 
             Transform mainMenuCanvasTr = nonInteractMenu.Find("MainMenuCanvas");
             if (mainMenuCanvasTr == null) { Plugin.Log.LogError("[ModMenu] MainMenuCanvas not found."); yield break; }
@@ -95,134 +79,223 @@ namespace AoQModManager
             _interactMenu = mainMenuCanvasTr.Find("InteractMenu");
             if (_interactMenu == null) { Plugin.Log.LogError("[ModMenu] InteractMenu not found."); yield break; }
 
-            _modMenuPanel = CloneRewardsAsModPanel(mainMenuCanvasTr);
+            _modMenuPanel = LoadModMenuFromBundle(mainMenuCanvasTr);
             if (_modMenuPanel == null) yield break;
 
             InjectModButton(_interactMenu);
             UpdateDevVersionText(mainMenuCanvasTr);
 
+            Plugin.DisabledPluginsFolder.SettingChanged += (_, __) => MigrateDisabledFolder();
+
             Plugin.Log.LogInfo("[ModMenu] Mod menu injected successfully.");
         }
 
-        private static Transform FindByName(string name)
+        // ─────────────────────────────────────────────────────────────────────────
+        // Bundle loading
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private GameObject LoadModMenuFromBundle(Transform parent)
         {
-            foreach (Transform t in Resources.FindObjectsOfTypeAll<Transform>())
-                if (t.name == name) return t;
-            return null;
-        }
-
-        // -------------------------------------------------------------------------
-        // Panel setup
-        // -------------------------------------------------------------------------
-
-        private GameObject CloneRewardsAsModPanel(Transform mainMenuCanvasTr)
-        {
-            Transform rewardsTr = mainMenuCanvasTr.Find("Rewards");
-            if (rewardsTr == null) { Plugin.Log.LogError("[ModMenu] Rewards not found."); return null; }
-
-            GameObject panel = Instantiate(rewardsTr.gameObject, mainMenuCanvasTr);
-            panel.name = "ModMenuPanel";
-            panel.SetActive(false);
-
-            SetChildActive(panel.transform, "Button_Achievements",    false);
-            SetChildActive(panel.transform, "Button_Cosmetics_On_Off", false);
-            SetChildActive(panel.transform, "Cosmetics",              false);
-
-            // Scale panel background (coordinate-agnostic, like MenuFrontScaleY)
-            Transform panelBg = panel.transform.Find("BackgroundFront");
-            if (panelBg != null)
+            if (_bundle == null)
             {
-                Vector3 s = panelBg.localScale;
-                panelBg.localScale = new Vector3(s.x * PanelBgScaleX, s.y * PanelBgScaleY, s.z);
+                const string resourceName = "AoQModManager.modsmenu";
+                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
+                {
+                    if (stream == null)
+                    {
+                        Plugin.Log.LogError($"[ModMenu] Embedded resource '{resourceName}' not found.");
+                        return null;
+                    }
+                    byte[] bytes = new byte[stream.Length];
+                    stream.Read(bytes, 0, bytes.Length);
+                    _bundle = AssetBundle.LoadFromMemory(bytes);
+                }
             }
 
-            _panelBackBtn = panel.transform.Find("Button_Back")?.GetComponent<Button>();
-            SetPanelBack(toModList: false);
+            if (_bundle == null) { Plugin.Log.LogError("[ModMenu] Failed to load AssetBundle."); return null; }
 
-            SetupModListView(panel.transform);
-            SetupConfigView(panel.transform);
+            GameObject prefab = _bundle.LoadAsset<GameObject>("ModsMenu");
+            if (prefab == null) { Plugin.Log.LogError("[ModMenu] 'ModsMenu' prefab not found in bundle."); return null; }
 
+            GameObject panel = Instantiate(prefab, parent);
+            panel.name = "ModsMenu";
+            panel.SetActive(false);
+
+            WireModMenu(panel);
             return panel;
         }
 
-        private void SetupModListView(Transform panel)
+        // ─────────────────────────────────────────────────────────────────────────
+        // Wiring
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void WireModMenu(GameObject panel)
         {
-            _modListChild = panel.Find("Achievements");
-            if (_modListChild == null) return;
+            Transform panelTr       = panel.transform;
+            Transform configureMods = panelTr.Find("ConfigureMods");
+            Transform manageMods    = panelTr.Find("ManageMods");
 
-            var title = _modListChild.Find("AchievementsEarned (TMP)")?.GetComponent<TextMeshProUGUI>();
-            if (title != null) title.text = "Mods";
+            // Back → InteractMenu
+            Button backBtn = panelTr.Find("Button_Back")?.GetComponent<Button>();
+            if (backBtn != null)
+            {
+                backBtn.onClick = new Button.ButtonClickedEvent();
+                backBtn.onClick.AddListener(OnBackToMainClick);
+            }
 
-            SetChildActive(_modListChild, "WhiteBackground",   false);
-            SetChildActive(_modListChild, "PressToView (TMP)", false);
+            // Tab buttons
+            Button cfgTabBtn = panelTr.Find("Button_ConfigureMods")?.GetComponent<Button>();
+            Button mngTabBtn = panelTr.Find("Button_ManageMods")?.GetComponent<Button>();
 
-            // Reposition scroll view
-            SetRect(_modListChild.Find("Scroll View")?.GetComponent<RectTransform>(),
-                ModListScrollPosX, ModListScrollPosY, ModListScrollWidth, ModListScrollHeight);
+            if (cfgTabBtn != null)
+            {
+                cfgTabBtn.onClick = new Button.ButtonClickedEvent();
+                cfgTabBtn.onClick.AddListener(() =>
+                {
+                    configureMods?.gameObject.SetActive(true);
+                    manageMods?.gameObject.SetActive(false);
+                });
+            }
+            if (mngTabBtn != null)
+            {
+                mngTabBtn.onClick = new Button.ButtonClickedEvent();
+                mngTabBtn.onClick.AddListener(() =>
+                {
+                    manageMods?.gameObject.SetActive(true);
+                    configureMods?.gameObject.SetActive(false);
+                });
+            }
 
-            _modListContent = _modListChild.Find("Scroll View/Viewport/Content");
+            Button restartBtn = panelTr.Find("Button_RestartGame")?.GetComponent<Button>();
+            if (restartBtn != null)
+            {
+                restartBtn.onClick = new Button.ButtonClickedEvent();
+                restartBtn.onClick.AddListener(() => Application.Quit());
+            }
+
+            if (configureMods != null) WireConfigureModsPanel(configureMods, panelTr);
+            if (manageMods    != null) WireManageModsPanel(manageMods, panelTr);
+        }
+
+        private void WireConfigureModsPanel(Transform cfg, Transform panelRoot)
+        {
+            // ── Mod list scroll ───────────────────────────────────────────────────
+            Transform modScrollContent = cfg.Find("Mods Scroll View/Viewport/Content");
+            _modListContent = modScrollContent;
+            if (_modListContent == null)
+                Plugin.Log.LogWarning("[ModMenu] Mod scroll content not found.");
+
+            // ── Config entry scroll ───────────────────────────────────────────────
+            Transform cfgScrollContent = cfg.Find("ConfigScrollView/Viewport/Content");
+            _configListContent = cfgScrollContent;
+            if (_configListContent == null)
+                Plugin.Log.LogWarning("[ModMenu] Config scroll content not found.");
+
+            // ── Labels ────────────────────────────────────────────────────────────
+            _selectedModLabel  = cfg.Find("ModConfigsScrollLabel")?.GetComponent<TextMeshProUGUI>();
+            _selectedCfgLabel  = cfg.Find("SelectedConfigName")?.GetComponent<TextMeshProUGUI>();
+            _descriptionLabel  = cfg.Find("WhiteBackground/ModCfgDescText")?.GetComponent<TextMeshProUGUI>();
+
+            if (_selectedModLabel == null) Plugin.Log.LogWarning("[ModMenu] ModConfigsScrollLabel not found.");
+            if (_selectedCfgLabel == null) Plugin.Log.LogWarning("[ModMenu] SelectedConfigName not found.");
+            if (_descriptionLabel == null) Plugin.Log.LogWarning("[ModMenu] ModCfgDescText not found.");
+            else
+            {
+                _descriptionLabel.enableAutoSizing  = true;
+                _descriptionLabel.fontSizeMin       = 6f;
+                _descriptionLabel.overflowMode      = TMPro.TextOverflowModes.Truncate;
+            }
+
+            // ── Interaction widgets ───────────────────────────────────────────────
+            _interactionsHolder = cfg.Find("ConfigInteractionsHolder");
+            if (_interactionsHolder != null)
+            {
+                // Transform.Find treats '/' as a path separator, so iterate children
+                // directly to find objects whose names contain a slash.
+                for (int i = 0; i < _interactionsHolder.childCount; i++)
+                {
+                    Transform child = _interactionsHolder.GetChild(i);
+                    switch (child.name)
+                    {
+                        case "bool":      _boolWidget     = child.gameObject; break;
+                        case "number":    _intFloatWidget = child.gameObject; break;
+                        case "string":    _stringWidget   = child.gameObject; break;
+                    }
+                }
+                HideAllInteractionWidgets();
+            }
+            else Plugin.Log.LogWarning("[ModMenu] ConfigInteractionsHolder not found.");
+
+            // ── Templates ─────────────────────────────────────────────────────────
             if (_modListContent != null)
             {
-                if (_modListContent.childCount > 0)
+                Transform tpl = _modListContent.Find("Button_Template");
+                if (tpl != null)
                 {
-                    _modListItemTemplate = Instantiate(_modListContent.GetChild(0).gameObject, panel);
+                    _modListItemTemplate = Instantiate(tpl.gameObject, panelRoot);
                     _modListItemTemplate.SetActive(false);
                 }
                 EnsureVerticalLayout(_modListContent);
                 ClearChildren(_modListContent);
-                PopulateModList(_modListContent);
+                PopulateModList();
             }
 
-            _modListChild.gameObject.SetActive(true);
-        }
-
-        private void SetupConfigView(Transform panel)
-        {
-            Transform achievementsTr = panel.Find("Achievements");
-            if (achievementsTr == null) return;
-
-            GameObject configView = Instantiate(achievementsTr.gameObject, panel);
-            configView.name = "ConfigView";
-            configView.SetActive(false);
-            _configViewChild = configView.transform;
-
-            // Hide the left-side decorations — scroll view covers that space
-            SetChildActive(_configViewChild, "AchievementsEarned (TMP)", false);
-            SetChildActive(_configViewChild, "WhiteBackground",           false);
-            SetChildActive(_configViewChild, "PressToView (TMP)",         false);
-
-            // Reposition scroll view
-            SetRect(_configViewChild.Find("Scroll View")?.GetComponent<RectTransform>(),
-                CfgListScrollPosX, CfgListScrollPosY, CfgListScrollWidth, CfgListScrollHeight);
-
-            _configListContent = _configViewChild.Find("Scroll View/Viewport/Content");
             if (_configListContent != null)
             {
+                Transform tpl = _configListContent.Find("Button_Template");
+                if (tpl != null)
+                {
+                    _configItemTemplate = Instantiate(tpl.gameObject, panelRoot);
+                    _configItemTemplate.SetActive(false);
+                }
                 EnsureVerticalLayout(_configListContent);
                 ClearChildren(_configListContent);
             }
 
-            // Bool toggle button lives directly in the config panel, positioned on the right
-            _boolToggleBtn = _modListItemTemplate != null
-                ? Instantiate(_modListItemTemplate, _configViewChild)
-                : MakeButton(_configViewChild, "BoolToggle", "", null);
-            ZeroLocalZ(_boolToggleBtn);
-
-            _boolToggleBtn.name = "BoolToggle";
-            foreach (var t in _boolToggleBtn.GetComponentsInChildren<TextMeshProUGUI>(true))
-                t.text = "";
-            SetRect(_boolToggleBtn.GetComponent<RectTransform>(),
-                BoolTogglePosX, BoolTogglePosY, BoolToggleWidth, BoolToggleHeight);
-            _boolToggleBtn.SetActive(false);
+            // Clear labels to default state
+            if (_selectedModLabel != null) _selectedModLabel.text = "Select a mod";
+            if (_selectedCfgLabel != null) _selectedCfgLabel.text = "";
+            if (_descriptionLabel != null) _descriptionLabel.text = "";
         }
 
-        // -------------------------------------------------------------------------
-        // Content population
-        // -------------------------------------------------------------------------
-
-        private void PopulateModList(Transform content)
+        private void WireManageModsPanel(Transform manage, Transform panelRoot)
         {
-            bool any = false;
+            Transform content = manage.Find("Mods Scroll View/Viewport/Content");
+            _manageListContent = content;
+            if (_manageListContent == null) { Plugin.Log.LogWarning("[ModMenu] Manage scroll content not found."); return; }
+
+            Transform tpl = content.Find("Button_Template");
+            if (tpl != null)
+            {
+                _manageItemTemplate = Instantiate(tpl.gameObject, panelRoot);
+                _manageItemTemplate.SetActive(false);
+            }
+
+            EnsureVerticalLayout(_manageListContent);
+            ClearChildren(_manageListContent);
+            PopulateManageList();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Interaction widget visibility
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void HideAllInteractionWidgets()
+        {
+            _boolWidget?.SetActive(false);
+            _intFloatWidget?.SetActive(false);
+            _stringWidget?.SetActive(false);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Populate mod list
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void PopulateModList()
+        {
+            bool any     = false;
+            bool showAll = Plugin.ShowAllMods.Value;
+
             foreach (var kv in Chainloader.PluginInfos)
             {
                 BaseUnityPlugin inst = kv.Value.Instance;
@@ -231,65 +304,173 @@ namespace AoQModManager
                 bool hasBool = false;
                 foreach (ConfigDefinition key in inst.Config.Keys)
                     if (inst.Config[key] is ConfigEntry<bool>) { hasBool = true; break; }
-                if (!hasBool) continue;
+
+                if (!hasBool && !showAll) continue;
 
                 var captured = kv.Value;
-                CloneListItem(content, kv.Value.Metadata.Name, () => SelectMod(captured));
+                GameObject row = CloneListItem(_modListContent, kv.Value.Metadata.Name,
+                    hasBool ? () => SelectMod(captured) : (System.Action)null,
+                    _modListItemTemplate);
+
+                if (!hasBool) AddStateOverlay(row, OverlayDisabled);
+                if (kv.Key == Plugin.PluginGuid) _selfPluginInfo = captured;
+
                 any = true;
             }
 
-            if (!any)
-                CloneListItem(content, "No configurable mods found.", null);
+            if (!any) CloneListItem(_modListContent, "No configurable mods found.", null, _modListItemTemplate);
 
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content.GetComponent<RectTransform>());
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_modListContent.GetComponent<RectTransform>());
         }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Populate manage list
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void PopulateManageList()
+        {
+            string disabledDir = Path.Combine(Paths.BepInExRootPath, Plugin.DisabledPluginsFolder.Value);
+
+            foreach (var kv in Chainloader.PluginInfos)
+            {
+                bool   isUs  = kv.Key == Plugin.PluginGuid;
+                string name  = kv.Value.Metadata.Name;
+                string dll   = kv.Value.Location;
+
+                GameObject row = CloneListItem(_manageListContent, name, null, _manageItemTemplate);
+                AddStateOverlay(row, isUs ? OverlayDisabled : OverlayEnabled);
+
+                if (!isUs)
+                {
+                    string capturedDll = dll;
+                    GameObject capturedRow = row;
+                    Button b = row.GetComponent<Button>() ?? row.GetComponentInChildren<Button>();
+                    if (b != null)
+                    {
+                        b.onClick = new Button.ButtonClickedEvent();
+                        b.onClick.AddListener(() => DisableMod(capturedDll, capturedRow));
+                    }
+                }
+            }
+
+            if (Directory.Exists(disabledDir))
+            {
+                foreach (string dll in Directory.GetFiles(disabledDir, "*.dll"))
+                {
+                    string name        = Path.GetFileNameWithoutExtension(dll);
+                    string capturedName = Path.GetFileName(dll);
+                    GameObject row      = CloneListItem(_manageListContent, name, null, _manageItemTemplate);
+                    AddStateOverlay(row, OverlayOff);
+
+                    Button b = row.GetComponent<Button>() ?? row.GetComponentInChildren<Button>();
+                    if (b != null)
+                    {
+                        b.onClick = new Button.ButtonClickedEvent();
+                        b.onClick.AddListener(() => EnableMod(capturedName, row));
+                    }
+                }
+            }
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_manageListContent.GetComponent<RectTransform>());
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Select mod → populate config list
+        // ─────────────────────────────────────────────────────────────────────────
 
         private void SelectMod(PluginInfo pluginInfo)
         {
             if (_configListContent == null) return;
 
             ClearChildren(_configListContent);
-            _boolToggleBtn?.SetActive(false);
+            HideAllInteractionWidgets();
+            _selectedCfgBtn = null;
 
-            bool firstEntry = true;
+            if (_selectedModLabel != null)
+                _selectedModLabel.text = pluginInfo.Metadata.Name;
+            if (_selectedCfgLabel != null)
+                _selectedCfgLabel.text = "";
+            if (_descriptionLabel != null)
+                _descriptionLabel.text = "";
+
             BaseUnityPlugin inst = pluginInfo.Instance;
-            if (inst != null)
-            {
-                foreach (ConfigDefinition key in inst.Config.Keys)
-                {
-                    if (inst.Config[key] is ConfigEntry<bool> boolEntry)
-                    {
-                        var capturedEntry = boolEntry;
-                        var capturedKey   = key.Key;
-                        CloneListItem(_configListContent, key.Key,
-                            () => SelectBoolEntry(capturedKey, capturedEntry));
+            if (inst == null) return;
 
-                        // Auto-select the first entry so the toggle is visible immediately
-                        if (firstEntry)
-                        {
-                            SelectBoolEntry(capturedKey, capturedEntry);
-                            firstEntry = false;
-                        }
-                    }
-                }
+            bool first = true;
+            foreach (ConfigDefinition key in inst.Config.Keys)
+            {
+                ConfigEntryBase entry   = inst.Config[key];
+                var capturedKey         = key.Key;
+                var capturedEntry       = entry;
+                GameObject row          = null;
+                row = CloneListItem(_configListContent, capturedKey,
+                    () => SelectConfigEntry(capturedKey, capturedEntry, row),
+                    _configItemTemplate);
+
+                if (first) { SelectConfigEntry(capturedKey, capturedEntry, row); first = false; }
             }
 
             LayoutRebuilder.ForceRebuildLayoutImmediate(_configListContent.GetComponent<RectTransform>());
-
-            SetPanelBack(toModList: true);
-            _modListChild?.gameObject.SetActive(false);
-            _configViewChild?.gameObject.SetActive(true);
         }
 
-        private void SelectBoolEntry(string settingKey, ConfigEntry<bool> entry)
+        // ─────────────────────────────────────────────────────────────────────────
+        // Select config entry → show correct widget
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void SelectConfigEntry(string key, ConfigEntryBase entry, GameObject sourceBtn)
         {
-            if (_boolToggleBtn == null) return;
+            _selectedCfgBtn = sourceBtn;
 
-            _boolToggleBtn.SetActive(true);
-            RefreshBoolToggle(entry);
+            // Update labels
+            if (_selectedCfgLabel != null)
+                _selectedCfgLabel.text = key;
 
-            Button btn = _boolToggleBtn.GetComponent<Button>()
-                ?? _boolToggleBtn.GetComponentInChildren<Button>();
+            if (_descriptionLabel != null)
+            {
+                string desc = entry.Description?.Description;
+                _descriptionLabel.text = string.IsNullOrEmpty(desc)
+                    ? $"Type: {entry.SettingType.Name}"
+                    : desc;
+            }
+
+            // Show appropriate widget
+            HideAllInteractionWidgets();
+            if (entry is ConfigEntry<bool> boolEntry)
+            {
+                if (_boolWidget != null)
+                {
+                    _boolWidget.SetActive(true);
+                    WireBoolWidget(boolEntry);
+                }
+            }
+            else if (entry is ConfigEntry<int> || entry is ConfigEntry<float>)
+            {
+                if (_intFloatWidget != null)
+                {
+                    _intFloatWidget.SetActive(true);
+                    WireNumberWidget(entry);
+                }
+            }
+            else if (entry is ConfigEntry<string> strEntry)
+            {
+                if (_stringWidget != null)
+                {
+                    _stringWidget.SetActive(true);
+                    WireStringWidget(strEntry);
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Bool widget
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void WireBoolWidget(ConfigEntry<bool> entry)
+        {
+            RefreshBoolWidget(entry);
+
+            Button btn = _boolWidget.GetComponent<Button>()
+                      ?? _boolWidget.GetComponentInChildren<Button>();
             if (btn != null)
             {
                 btn.onClick = new Button.ButtonClickedEvent();
@@ -297,59 +478,270 @@ namespace AoQModManager
                 {
                     entry.Value = !entry.Value;
                     entry.ConfigFile.Save();
-                    RefreshBoolToggle(entry);
+                    RefreshBoolWidget(entry);
                 });
             }
         }
 
-        private void RefreshBoolToggle(ConfigEntry<bool> entry)
+        private void RefreshBoolWidget(ConfigEntry<bool> entry)
         {
             bool val = entry.Value;
-            foreach (var t in _boolToggleBtn.GetComponentsInChildren<TextMeshProUGUI>(true))
+            foreach (var t in _boolWidget.GetComponentsInChildren<TextMeshProUGUI>(true))
                 t.text = val ? "Enabled" : "Disabled";
-            Image img = _boolToggleBtn.GetComponent<Image>();
+            Image img = _boolWidget.GetComponent<Image>()
+                     ?? _boolWidget.GetComponentInChildren<Image>();
             if (img != null)
                 img.color = val ? new Color(0.18f, 0.55f, 0.18f) : new Color(0.55f, 0.18f, 0.18f);
         }
 
-        private GameObject CloneListItem(Transform parent, string label, System.Action onClick)
+        // ─────────────────────────────────────────────────────────────────────────
+        // Number (int / float) widget
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void WireNumberWidget(ConfigEntryBase entry)
         {
-            GameObject row;
-            if (_modListItemTemplate != null)
+            bool isInt = entry is ConfigEntry<int>;
+            float step = 1f;
+
+            Transform numTr = _intFloatWidget?.transform;
+            if (numTr == null) return;
+            Transform valLabel  = numTr.Find("Current Value Label");
+            Transform stepLabel = numTr.Find("StepPrecisionLabel");
+
+            TextMeshProUGUI valTmp  = valLabel?.GetComponent<TextMeshProUGUI>();
+            TextMeshProUGUI stepTmp = stepLabel?.GetComponent<TextMeshProUGUI>();
+
+            void Refresh()
             {
-                row = Instantiate(_modListItemTemplate, parent);
-                ZeroLocalZ(row);
-                row.SetActive(true);
-                row.name = label;
-                foreach (var t in row.GetComponentsInChildren<TextMeshProUGUI>(true))
-                    t.text = label;
-                foreach (var t in row.GetComponentsInChildren<Text>(true))
-                    t.text = label;
-            }
-            else
-            {
-                row = MakeButton(parent, label, label, null);
-                SetLayoutSize(row, 42f);
+                float cur = isInt ? ((ConfigEntry<int>)entry).Value : ((ConfigEntry<float>)entry).Value;
+                if (valTmp  != null) valTmp.text  = isInt
+                    ? $"Current Value: {(int)cur}"
+                    : $"Current Value: {cur}";
+                if (stepTmp != null) stepTmp.text = step >= 1f
+                    ? $"Step Precision: {(int)step}"
+                    : $"Step Precision: {step}";
             }
 
-            if (onClick != null)
+            Refresh();
+
+            // Deep search so we find buttons regardless of exact nesting depth.
+            Transform DeepFind(Transform root, string name)
             {
-                Button btn = row.GetComponent<Button>() ?? row.GetComponentInChildren<Button>();
-                if (btn == null) btn = row.AddComponent<Button>();
-                btn.onClick = new Button.ButtonClickedEvent();
-                btn.onClick.AddListener(() => onClick());
+                for (int i = 0; i < root.childCount; i++)
+                {
+                    Transform c = root.GetChild(i);
+                    if (c.name == name) return c;
+                    Transform found = DeepFind(c, name);
+                    if (found != null) return found;
+                }
+                return null;
             }
 
-            return row;
+            void WireBtn(string btnName, System.Action action)
+            {
+                Transform t = DeepFind(numTr, btnName);
+                if (t == null)
+                {
+                    Plugin.Log.LogWarning($"[NumWidget] '{btnName}' not found under {numTr.name}");
+                    return;
+                }
+
+                Button b = t.GetComponent<Button>() ?? t.GetComponentInChildren<Button>();
+
+                // Only inject Image+Button when there is genuinely nothing interactive here.
+                // Adding a full-RectTransform Image to a button that already has its own
+                // hitbox set up causes the clickable area to blow out to the transform size.
+                if (b == null)
+                {
+                    if (t.GetComponent<Graphic>() == null)
+                    {
+                        Image img = t.gameObject.AddComponent<Image>();
+                        img.color         = Color.clear;
+                        img.raycastTarget = true;
+                    }
+                    b = t.gameObject.AddComponent<Button>();
+                }
+
+                b.onClick = new Button.ButtonClickedEvent();
+                b.onClick.AddListener(() => action());
+            }
+
+            // Value +/-
+            WireBtn("Button_ValueMinus", () =>
+            {
+                if (isInt) ((ConfigEntry<int>)entry).Value   -= Mathf.RoundToInt(step);
+                else       ((ConfigEntry<float>)entry).Value -= step;
+                entry.ConfigFile.Save();
+                Refresh();
+            });
+            WireBtn("Button_ValuePlus", () =>
+            {
+                if (isInt) ((ConfigEntry<int>)entry).Value   += Mathf.RoundToInt(step);
+                else       ((ConfigEntry<float>)entry).Value += step;
+                entry.ConfigFile.Save();
+                Refresh();
+            });
+
+            // Step precision +/-
+            WireBtn("Button_PrecisionMinus", () =>
+            {
+                step /= 10f;
+                if (isInt && step < 1f) step = 1f;
+                Refresh();
+            });
+            WireBtn("Button_PrecisionPlus", () =>
+            {
+                step *= 10f;
+                Refresh();
+            });
         }
 
-        // -------------------------------------------------------------------------
-        // Mods button injection into InteractMenu
-        // -------------------------------------------------------------------------
+        // ─────────────────────────────────────────────────────────────────────────
+        // String / keyboard widget
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private void WireStringWidget(ConfigEntry<string> entry)
+        {
+            Transform entryTr = _stringWidget?.transform.Find("StringEntry/Entry");
+            if (entryTr == null) return;
+
+            TextMeshProUGUI valueTmp = entryTr.Find("ActualStringValue")?.GetComponent<TextMeshProUGUI>();
+            if (valueTmp != null) valueTmp.text = entry.Value ?? "";
+
+            Transform kbd1      = entryTr.Find("Keyboard/KeyboardGrid1");
+            Transform kbd2      = entryTr.Find("Keyboard/KeyboardGrid2");
+            Transform submitTr  = entryTr.Find("Keyboard/Button_Submit");
+
+            bool shifted = true; // asset bundle keys are uppercase by default
+
+            void Append(string s) { if (valueTmp != null) valueTmp.text += s; }
+
+            if (kbd1 != null)
+            {
+                // Letters A-Z
+                for (char c = 'A'; c <= 'Z'; c++)
+                {
+                    char cap = c;
+                    Button b = kbd1.Find($"Button_{cap}")?.GetComponent<Button>();
+                    if (b == null) continue;
+                    b.onClick = new Button.ButtonClickedEvent();
+                    b.onClick.AddListener(() => Append(shifted ? cap.ToString().ToUpper() : cap.ToString().ToLower()));
+                }
+
+                // Dash
+                Button dashBtn = kbd1.Find("Button_Dash")?.GetComponent<Button>();
+                if (dashBtn != null) { dashBtn.onClick = new Button.ButtonClickedEvent(); dashBtn.onClick.AddListener(() => Append("-")); }
+
+                // Backspace
+                Button bsBtn = kbd1.Find("Button_BackSpace")?.GetComponent<Button>();
+                if (bsBtn != null)
+                {
+                    bsBtn.onClick = new Button.ButtonClickedEvent();
+                    bsBtn.onClick.AddListener(() =>
+                    {
+                        if (valueTmp != null && valueTmp.text.Length > 0)
+                            valueTmp.text = valueTmp.text.Substring(0, valueTmp.text.Length - 1);
+                    });
+                }
+
+                // Shift — toggle and update letter key labels
+                Button shiftBtn = kbd1.Find("Button_Shift")?.GetComponent<Button>();
+                if (shiftBtn != null)
+                {
+                    shiftBtn.onClick = new Button.ButtonClickedEvent();
+                    shiftBtn.onClick.AddListener(() =>
+                    {
+                        shifted = !shifted;
+                        for (char c = 'A'; c <= 'Z'; c++)
+                        {
+                            TextMeshProUGUI t = kbd1.Find($"Button_{c}/Body/Text")?.GetComponent<TextMeshProUGUI>();
+                            if (t != null) t.text = shifted ? c.ToString().ToUpper() : c.ToString().ToLower();
+                        }
+                    });
+                }
+            }
+
+            if (kbd2 != null)
+            {
+                for (int i = 0; i <= 9; i++)
+                {
+                    int cap = i;
+                    Button b = kbd2.Find($"Button_{cap}")?.GetComponent<Button>();
+                    if (b == null) continue;
+                    b.onClick = new Button.ButtonClickedEvent();
+                    b.onClick.AddListener(() => Append(cap.ToString()));
+                }
+
+                Button plusBtn  = kbd2.Find("Button_+")?.GetComponent<Button>();
+                Button undrBtn  = kbd2.Find("Button__")?.GetComponent<Button>();
+                if (plusBtn != null) { plusBtn.onClick = new Button.ButtonClickedEvent(); plusBtn.onClick.AddListener(() => Append("+")); }
+                if (undrBtn != null) { undrBtn.onClick = new Button.ButtonClickedEvent(); undrBtn.onClick.AddListener(() => Append("_")); }
+            }
+
+            Button submitBtn = submitTr?.GetComponent<Button>();
+            if (submitBtn != null)
+            {
+                submitBtn.onClick = new Button.ButtonClickedEvent();
+                submitBtn.onClick.AddListener(() =>
+                {
+                    if (valueTmp != null) { entry.Value = valueTmp.text; entry.ConfigFile.Save(); }
+                });
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Enable / Disable mods
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private static void DisableMod(string dllPath, GameObject row)
+        {
+            try
+            {
+                string fileName = Path.GetFileName(dllPath);
+                string dir      = Path.Combine(Paths.BepInExRootPath, Plugin.DisabledPluginsFolder.Value);
+                Directory.CreateDirectory(dir);
+                File.Move(dllPath, Path.Combine(dir, fileName));
+                SetStateOverlayColor(row, OverlayOff);
+
+                Button b = row.GetComponent<Button>() ?? row.GetComponentInChildren<Button>();
+                if (b != null)
+                {
+                    b.onClick = new Button.ButtonClickedEvent();
+                    // Capture only the filename — resolve full path at call time so
+                    // a folder rename via DisabledPluginsFolder doesn't break the closure.
+                    b.onClick.AddListener(() => EnableMod(fileName, row));
+                }
+            }
+            catch (System.Exception ex) { Plugin.Log.LogError($"[ManageMods] Disable failed: {ex.Message}"); }
+        }
+
+        // fileName only — resolves current disabled folder at call time.
+        private static void EnableMod(string fileName, GameObject row)
+        {
+            try
+            {
+                string src  = Path.Combine(Paths.BepInExRootPath, Plugin.DisabledPluginsFolder.Value, fileName);
+                string dest = Path.Combine(Paths.PluginPath, fileName);
+                File.Move(src, dest);
+                SetStateOverlayColor(row, OverlayEnabled);
+
+                Button b = row.GetComponent<Button>() ?? row.GetComponentInChildren<Button>();
+                if (b != null)
+                {
+                    b.onClick = new Button.ButtonClickedEvent();
+                    b.onClick.AddListener(() => DisableMod(dest, row));
+                }
+            }
+            catch (System.Exception ex) { Plugin.Log.LogError($"[ManageMods] Enable failed: {ex.Message}"); }
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Inject Mods button into InteractMenu
+        // ─────────────────────────────────────────────────────────────────────────
 
         private void InjectModButton(Transform interactMenu)
         {
-            Transform exitTr = null;
+            Transform exitTr     = null;
             Transform templateTr = null;
             foreach (Transform child in interactMenu)
             {
@@ -359,22 +751,20 @@ namespace AoQModManager
                     templateTr = child;
             }
 
-            if (templateTr == null) { Plugin.Log.LogError("[ModMenu] No template button found."); return; }
+            if (templateTr == null) { Plugin.Log.LogError("[ModMenu] No template button in InteractMenu."); return; }
 
             foreach (Transform child in interactMenu)
             {
                 if (child == exitTr) continue;
                 RectTransform crt = child.GetComponent<RectTransform>();
-                if (crt == null) continue;
-                crt.anchoredPosition = new Vector2(crt.anchoredPosition.x, crt.anchoredPosition.y + 0.04f);
+                if (crt != null)
+                    crt.anchoredPosition = new Vector2(crt.anchoredPosition.x, crt.anchoredPosition.y + 0.04f);
             }
 
             GameObject modBtn = Instantiate(templateTr.gameObject, interactMenu);
             modBtn.name = "ModManagerButton";
-            foreach (var t in modBtn.GetComponentsInChildren<TextMeshProUGUI>(true))
-                t.text = "Mods";
-            foreach (var t in modBtn.GetComponentsInChildren<Text>(true))
-                t.text = "Mods";
+            foreach (var t in modBtn.GetComponentsInChildren<TextMeshProUGUI>(true)) t.text = "Mods";
+            foreach (var t in modBtn.GetComponentsInChildren<Text>(true))            t.text = "Mods";
 
             RectTransform exitRt     = exitTr?.GetComponent<RectTransform>();
             RectTransform templateRt = templateTr.GetComponent<RectTransform>();
@@ -392,64 +782,72 @@ namespace AoQModManager
         private static void FixMenuBackground(Transform interactMenu)
         {
             Transform menuFront = interactMenu.Find("MenuFront")
-                ?? interactMenu.parent?.Find("MenuFront");
+                               ?? interactMenu.parent?.Find("MenuFront");
             if (menuFront == null) { Plugin.Log.LogWarning("[ModMenu] MenuFront not found."); return; }
 
             RectTransform frontRt = menuFront.GetComponent<RectTransform>();
             if (frontRt != null)
                 frontRt.anchoredPosition = new Vector2(frontRt.anchoredPosition.x, MenuFrontPosY);
-
-            Vector3 scale = menuFront.localScale;
-            menuFront.localScale = new Vector3(scale.x, MenuFrontScaleY, scale.z);
+            Vector3 s = menuFront.localScale;
+            menuFront.localScale = new Vector3(s.x, MenuFrontScaleY, s.z);
         }
 
-        // -------------------------------------------------------------------------
+        // ─────────────────────────────────────────────────────────────────────────
         // Navigation
-        // -------------------------------------------------------------------------
-
-        private void SetPanelBack(bool toModList)
-        {
-            if (_panelBackBtn == null) return;
-            _panelBackBtn.onClick = new Button.ButtonClickedEvent();
-            _panelBackBtn.onClick.AddListener(
-                toModList
-                    ? (UnityEngine.Events.UnityAction)OnBackToModListClick
-                    : OnBackToMainClick);
-        }
+        // ─────────────────────────────────────────────────────────────────────────
 
         private void OnModButtonClick()
         {
             _interactMenu.gameObject.SetActive(false);
             _modMenuPanel.SetActive(true);
+            if (_selfPluginInfo != null) SelectMod(_selfPluginInfo);
         }
 
         private void OnBackToMainClick()
         {
-            _configViewChild?.gameObject.SetActive(false);
-            _modListChild?.gameObject.SetActive(true);
-            SetPanelBack(toModList: false);
             _modMenuPanel.SetActive(false);
             _interactMenu.gameObject.SetActive(true);
         }
 
-        private void OnBackToModListClick()
+        private static void MigrateDisabledFolder()
         {
-            _configViewChild?.gameObject.SetActive(false);
-            _modListChild?.gameObject.SetActive(true);
-            SetPanelBack(toModList: false);
+            string root   = Paths.BepInExRootPath;
+            string newDir = Path.Combine(root, Plugin.DisabledPluginsFolder.Value);
+            Directory.CreateDirectory(newDir);
+
+            // Find any old disabled folder (any sibling folder that isn't plugins/config/etc.)
+            foreach (string dir in Directory.GetDirectories(root))
+            {
+                if (dir == newDir) continue;
+                string dirName = Path.GetFileName(dir).ToLower();
+                if (dirName == "plugins" || dirName == "config" || dirName == "cache"
+                    || dirName == "patchers" || dirName == "core") continue;
+
+                foreach (string dll in Directory.GetFiles(dir, "*.dll"))
+                {
+                    string dest = Path.Combine(newDir, Path.GetFileName(dll));
+                    try { File.Move(dll, dest); }
+                    catch (System.Exception ex) { Plugin.Log.LogError($"[MigrateFolder] {ex.Message}"); }
+                }
+
+                // Delete old dir if now empty
+                if (Directory.GetFiles(dir).Length == 0 && Directory.GetDirectories(dir).Length == 0)
+                    Directory.Delete(dir);
+            }
         }
 
-        // -------------------------------------------------------------------------
+
+        // ─────────────────────────────────────────────────────────────────────────
         // Dev version text
-        // -------------------------------------------------------------------------
+        // ─────────────────────────────────────────────────────────────────────────
 
         private static void UpdateDevVersionText(Transform mainMenuCanvasTr)
         {
             if (!Plugin.ShowModdedText.Value) return;
 
             Transform devVersionTr = mainMenuCanvasTr.Find("DevVersion (TMP)")
-                ?? mainMenuCanvasTr.Find("DevVersion");
-            if (devVersionTr == null) { Plugin.Log.LogWarning("[ModMenu] DevVersion text object not found."); return; }
+                                  ?? mainMenuCanvasTr.Find("DevVersion");
+            if (devVersionTr == null) { Plugin.Log.LogWarning("[ModMenu] DevVersion text not found."); return; }
 
             TextMeshProUGUI tmp = devVersionTr.GetComponent<TextMeshProUGUI>();
             if (tmp == null) return;
@@ -458,29 +856,106 @@ namespace AoQModManager
             tmp.text = $"AoQMM v{Plugin.PluginVersion}  |  MODDED ({modCount} mod{(modCount == 1 ? "" : "s")})";
         }
 
-        // -------------------------------------------------------------------------
-        // Helpers
-        // -------------------------------------------------------------------------
+        // ─────────────────────────────────────────────────────────────────────────
+        // CloneListItem
+        // ─────────────────────────────────────────────────────────────────────────
 
-        // Sets Pos X/Y and Width/Height exactly as Unity's inspector does for a centre-anchored element.
-        // Width = 0 or Height = 0  → keep that dimension's current rendered size.
-        // All four zeros            → skip entirely (no-op, element keeps its original game layout).
-        private static void SetRect(RectTransform rt, float posX, float posY, float width, float height)
+        private static GameObject CloneListItem(Transform parent, string label, System.Action onClick, GameObject template)
         {
-            if (rt == null) return;
-            if (posX == 0f && posY == 0f && width == 0f && height == 0f) return;
+            GameObject row;
+            if (template != null)
+            {
+                row = Instantiate(template, parent);
+                ZeroLocalZ(row);
+                row.SetActive(true);
+                row.name = label;
+                foreach (var t in row.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    t.text = label;
+                foreach (var t in row.GetComponentsInChildren<Text>(true))
+                    t.text = label;
+            }
+            else
+            {
+                row = MakeButton(parent, label, label, null);
+                LayoutElement le = row.AddComponent<LayoutElement>();
+                le.preferredHeight = 42f;
+                le.flexibleWidth   = 1f;
+            }
 
-            // Snapshot rendered size now, before we change the anchors.
-            // rect.size is the actual computed width/height regardless of anchor type.
-            Vector2 currentSize = rt.rect.size;
+            if (onClick != null)
+            {
+                Button btn = row.GetComponent<Button>() ?? row.GetComponentInChildren<Button>();
+                if (btn == null) btn = row.AddComponent<Button>();
+                btn.onClick = new Button.ButtonClickedEvent();
+                btn.onClick.AddListener(() => onClick());
+            }
 
-            rt.anchorMin        = new Vector2(0.5f, 0.5f);
-            rt.anchorMax        = new Vector2(0.5f, 0.5f);
-            rt.pivot            = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(posX, posY);
-            rt.sizeDelta        = new Vector2(
-                width  != 0f ? width  : currentSize.x,
-                height != 0f ? height : currentSize.y);
+            return row;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Overlays
+        // ─────────────────────────────────────────────────────────────────────────
+
+        // Permanent state overlay (enabled/disabled/selected-mod tint) — added to root
+        private static void AddStateOverlay(GameObject row, Color color)
+        {
+            if (row == null) return;
+            GameObject ov = new GameObject("StateOverlay");
+            ov.transform.SetParent(row.transform, false);
+            RectTransform rt = ov.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            ov.AddComponent<Image>().color = color;
+            ov.SetActive(color.a > 0f);
+        }
+
+        private static void SetStateOverlayColor(GameObject row, Color color)
+        {
+            Transform ov = row?.transform.Find("StateOverlay");
+            if (ov == null) return;
+            Image img = ov.GetComponent<Image>();
+            if (img != null) img.color = color;
+            ov.gameObject.SetActive(color.a > 0f);
+        }
+
+        // Selection highlight for config list items — toggled on click
+        private static void AddSelectionOverlay(GameObject row)
+        {
+            if (row == null) return;
+            // Parent inside Body so it sits above Background but below text
+            Transform body   = row.transform.Find("Body");
+            Transform parent = body != null ? body : row.transform;
+
+            GameObject ov = new GameObject("SelectionHighlight");
+            ov.transform.SetParent(parent, false);
+            RectTransform rt = ov.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            ov.AddComponent<Image>().color = OverlaySelected;
+            ov.transform.SetSiblingIndex(1); // after Background (0), before text
+            ov.SetActive(false);
+        }
+
+        private static Transform FindSelectionOverlay(GameObject row)
+        {
+            if (row == null) return null;
+            Transform body = row.transform.Find("Body");
+            Transform p    = body != null ? body : row.transform;
+            return p.Find("SelectionHighlight");
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // Helpers
+        // ─────────────────────────────────────────────────────────────────────────
+
+        private static Transform FindByName(string name)
+        {
+            foreach (Transform t in Resources.FindObjectsOfTypeAll<Transform>())
+                if (t.name == name) return t;
+            return null;
         }
 
         private static void ZeroLocalZ(GameObject go)
@@ -488,12 +963,6 @@ namespace AoQModManager
             if (go == null) return;
             Vector3 p = go.transform.localPosition;
             go.transform.localPosition = new Vector3(p.x, p.y, 0f);
-        }
-
-        private static void SetChildActive(Transform parent, string childName, bool active)
-        {
-            Transform child = parent.Find(childName);
-            if (child != null) child.gameObject.SetActive(active);
         }
 
         private static void ClearChildren(Transform parent)
@@ -510,23 +979,17 @@ namespace AoQModManager
 
             if (content.GetComponent<VerticalLayoutGroup>() == null)
             {
-                VerticalLayoutGroup vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
-                vlg.spacing = 3f;
-                vlg.childAlignment = TextAnchor.UpperCenter;
-                vlg.childControlWidth = true;
-                vlg.childControlHeight = true;
-                vlg.childForceExpandWidth = true;
+                VerticalLayoutGroup vlg  = content.gameObject.AddComponent<VerticalLayoutGroup>();
+                vlg.spacing              = 3f;
+                vlg.childAlignment       = TextAnchor.UpperCenter;
+                vlg.childControlWidth    = true;
+                vlg.childControlHeight   = true;
+                vlg.childForceExpandWidth  = true;
                 vlg.childForceExpandHeight = false;
             }
             if (content.GetComponent<ContentSizeFitter>() == null)
-                content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        }
-
-        private static void SetLayoutSize(GameObject go, float height)
-        {
-            LayoutElement le = go.AddComponent<LayoutElement>();
-            le.preferredHeight = height;
-            le.flexibleWidth = 1f;
+                content.gameObject.AddComponent<ContentSizeFitter>().verticalFit =
+                    ContentSizeFitter.FitMode.PreferredSize;
         }
 
         private static GameObject MakeTMP(Transform parent, string name, string text, float fontSize)
@@ -535,9 +998,9 @@ namespace AoQModManager
             go.transform.SetParent(parent, false);
             go.AddComponent<RectTransform>();
             TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = fontSize;
-            tmp.color = Color.white;
+            tmp.text      = text;
+            tmp.fontSize  = fontSize;
+            tmp.color     = Color.white;
             tmp.alignment = TextAlignmentOptions.Center;
             return go;
         }
@@ -554,18 +1017,14 @@ namespace AoQModManager
         private static GameObject MakeButton(Transform parent, string name, string label, System.Action onClick)
         {
             GameObject go = MakeImage(parent, name, new Color(0.25f, 0.25f, 0.25f));
-            Button btn = go.AddComponent<Button>();
+            Button btn    = go.AddComponent<Button>();
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             GameObject lbl = MakeTMP(go.transform, "Label", label, 16f);
-            StretchFull(lbl.GetComponent<RectTransform>());
-            return go;
-        }
-
-        private static void StretchFull(RectTransform rt)
-        {
+            RectTransform rt = lbl.GetComponent<RectTransform>();
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
+            return go;
         }
     }
 }
