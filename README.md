@@ -15,13 +15,29 @@ An in-game mod management menu for **Attack on Quest** (PCVR) built with BepInEx
 - **Modded indicator** — optionally appends a "MODDED (N mods)" tag to the version text on the main menu
 - **Close Game** button in the mod menu
 
+<table>
+  <tr>
+    <td><img width="400" src="https://github.com/user-attachments/assets/3bd837a5-3957-4d4d-9abc-6da62e5355a4" /></td>
+    <td><img width="400" src="https://github.com/user-attachments/assets/b7227d27-94a4-4d9d-b285-d7a260e00459" /></td>
+  </tr>
+  <tr>
+    <td><img width="400" src="https://github.com/user-attachments/assets/9891f0d6-75d6-4293-8e32-8c2a21af0387" /></td>
+    <td><img width="400" src="https://github.com/user-attachments/assets/f6470a4a-dfc8-4a7d-9ffb-bd1409864ef0" /></td>
+  </tr>
+  <tr>
+    <td><img width="400" src="https://github.com/user-attachments/assets/d640d688-b909-4923-8fe2-317542367d01" /></td>
+    <td></td>
+  </tr>
+</table>
+
+
 ## Requirements
 
 - [BepInEx 5.4.x](https://github.com/BepInEx/BepInEx/releases) installed for Attack on Quest (PCVR)
 
 ## Installation
 
-1. Download the latest `AoQModManager.dll` from the [Releases](../../releases) page
+1. Download the latest `AoQModManager.dll` from the [Releases](https://github.com/Treyo1928/AoQPCVRModManager/releases) page
 2. Place it in your BepInEx plugins folder:
    ```
    AttackOnQuest/BepInEx/plugins/AoQModManager.dll

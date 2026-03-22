@@ -50,8 +50,23 @@ namespace AoQModManager
 
         // ─────────────────────────────────────────────────────────────────────────
 
+        private bool _isMenuOpen = false;
+
         private void OnEnable()  { SceneManager.sceneLoaded += OnSceneLoaded; }
         private void OnDisable() { SceneManager.sceneLoaded -= OnSceneLoaded; }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus && _isMenuOpen)
+                CloseModMenu();
+        }
+
+        private void CloseModMenu()
+        {
+            if (_modMenuPanel != null) _modMenuPanel.SetActive(false);
+            if (_interactMenu != null) _interactMenu.gameObject.SetActive(true);
+            _isMenuOpen = false;
+        }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -800,13 +815,13 @@ namespace AoQModManager
         {
             _interactMenu.gameObject.SetActive(false);
             _modMenuPanel.SetActive(true);
+            _isMenuOpen = true;
             if (_selfPluginInfo != null) SelectMod(_selfPluginInfo);
         }
 
         private void OnBackToMainClick()
         {
-            _modMenuPanel.SetActive(false);
-            _interactMenu.gameObject.SetActive(true);
+            CloseModMenu();
         }
 
         private static void MigrateDisabledFolder()
