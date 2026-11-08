@@ -1,0 +1,40 @@
+# AoQ Mod Manager registry: a Worker + D1 in front of public/ (see README.md).
+# Written for the user to deploy; never deployed by the tooling or tests in this repo.
+name = "aoq-mods"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# Served only at https://mods.treyo.dev (treyo.dev must be a zone on the same Cloudflare account;
+# Cloudflare creates the DNS record and certificate on deploy).
+routes = [{ pattern = "mods.treyo.dev", custom_domain = true }]
+workers_dev = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Unknown paths fall through to the Worker (src/index.js): /health, /dl/..., /telemetry, /stats, 404 / 405.
+not_found_handling = "none"
+
+# Download counter + usage stats (migrations/). Create it once with `npx wrangler d1 create aoq-mods` and put the
+# printed id here, then `npm run migrate:remote`. Without the binding the Worker still serves the registry and the
+# /dl redirects; nothing is counted or stored.
+[[d1_databases]]
+binding = "DB"
+database_name = "aoq-mods"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Daily 03:17 UTC: forget installs not seen for RETENTION_DAYS (download counts are aggregates and stay).
+[triggers]
+crons = ["17 3 * * *"]
+
+# Workers Logs stay off: the Worker logs nothing itself, and request logs would carry client IP addresses.
+[observability]
+enabled = false
+
+[vars]
+RETENTION_DAYS = "400"
+MAX_NEW_INSTALLS_PER_DAY = "5000"   # flood guard for POST /telemetry (known installs always report)
+
+# Secret, set with `npx wrangler secret put STATS_TOKEN` (locally: .dev.vars):
+#   STATS_TOKEN   unlocks GET /stats and /stats/view. Without it both are 404.

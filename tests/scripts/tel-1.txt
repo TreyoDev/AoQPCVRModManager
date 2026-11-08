@@ -1,0 +1,46 @@
+# mm-telemetry boot 1 (C, fixture "stats", fresh config: ShareAnonymousUsageStats default on)
+-call AoQModManager.TestHooks Telemetry
+-set AoQModManager.Registry.RegistrySubsystem.Sources.Value "http://127.0.0.1:18702/registry.json"
+-call AoQModManager.TestHooks CheckNow
+!sleep 5
+-call AoQModManager.TestHooks TelemetryServices
+# notice not shown yet: nothing may be sent
+-call AoQModManager.TestHooks Telemetry
+-call AoQModManager.TestHooks TelemetryPayload
+!fixture log 20
+-click ModManagerButton
+!sleep 2
+-ui MM_Confirm
+!shot tel-notice
+-click MM_Confirm_No
+!sleep 3
+-call AoQModManager.TestHooks Telemetry
+-call AoQModManager.TestHooks TelemetryPayload
+# install B (+ dependency A 1.1.0): one counter ping per mod, artifacts from the list URL
+-call AoQModManager.TestHooks Install aoq.mmfixture.b ""
+!sleep 6
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks Telemetry
+# channels
+-call AoQModManager.TestHooks Page Detail:aoq.mmfixture.a
+-set AoQModManager.Registry.RegistrySubsystem.Channel.Value Beta
+!sleep 1
+-call AoQModManager.TestHooks Page Detail:aoq.mmfixture.a
+-call AoQModManager.TestHooks Page Browse
+-set AoQModManager.Registry.RegistrySubsystem.Channel.Value Stable
+# a static host: services answer 404, install must still work, stats failure ignored
+-call AoQModManager.TestHooks Cancel first
+!sleep 2
+-set AoQModManager.Registry.RegistrySubsystem.Sources.Value "http://127.0.0.1:18702/registry2.json"
+-call AoQModManager.TestHooks CheckNow
+!sleep 5
+-call AoQModManager.TestHooks Telemetry
+-call AoQModManager.TestHooks Install aoq.mmfixture.b ""
+!sleep 6
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks UpdateState
+-click MM_Tab_Settings
+!sleep 2
+-ui MM_
+!fixture log 60
+!errors

@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "id": "fixture",
+  "name": "MM fixture registry (zip)",
+  "homepage": "https://github.com/Treyo1928/AoQPCVRModManager",
+  "updated": "2026-11-07T00:00:00Z",
+  "gameBuilds": [
+    {
+      "id": "pcvr-public-0.5.0",
+      "platform": "pcvr",
+      "label": "Public 0.5.0",
+      "match": {
+        "assemblySha256": [
+          "b12863dbf5e73d620f85bec147c465b41462238aa927b277a3c796d2a8ae46b0"
+        ],
+        "lacksType": [
+          "PlayerMovement"
+        ]
+      }
+    },
+    {
+      "id": "pcvr-dev-0.5.0h",
+      "platform": "pcvr",
+      "label": "Dev 0.5.0h",
+      "match": {
+        "assemblySha256": [
+          "f217787b673ae7062e44212ca864ad476d74d8d30d06f36839aac969fb74ee73"
+        ],
+        "hasType": [
+          "PlayerMovement"
+        ]
+      }
+    },
+    {
+      "id": "quest-0.5.0",
+      "platform": "quest",
+      "label": "Quest 0.5.0",
+      "match": {
+        "libil2cppSha256": []
+      }
+    }
+  ],
+  "mods": [
+    {
+      "id": "aoq.mmfixture.a",
+      "name": "MM Fixture A",
+      "summary": "Test fixture plugin A (AoQ Mod Manager v2 tests).",
+      "description": "<b>Fixture A</b>: a tiny plugin with one setting. Installed as 1.0.0 by the tests.",
+      "authors": [
+        "MM fixtures"
+      ],
+      "tags": [
+        "fixture",
+        "utility"
+      ],
+      "links": {
+        "github": "https://github.com/Treyo1928/AoQPCVRModManager"
+      },
+      "icon": {
+        "url": "__BASE__/a/img/fixture-a.png",
+        "sha256": "5597b8ccc43c893c3162002b24dafab0016fdb515cf7a27020d53b7fcee6fabf"
+      },
+      "releases": [
+        {
+          "version": "1.1.0",
+          "date": "2026-11-07",
+          "channel": "stable",
+          "changelog": "Fixture A 1.1.0.",
+          "requires": {
+            "manager": ">=2.0.0"
+          },
+          "platforms": {
+            "pcvr": {
+              "games": [
+                "pcvr-*"
+              ],
+              "installDir": "_MMFixtureA",
+              "artifacts": [
+                {
+                  "kind": "plugin",
+                  "format": "zip",
+                  "strip": "BepInEx/plugins/_MMFixtureA/",
+                  "url": "__BASE__/a/MMFixtureA-1.1.0.zip",
+                  "sha256": "e77e8895d8357bf3841e8622c7456562d0a97af5668847c7a5d077ecccf4d6e1",
+                  "size": 2184
+                }
+              ]
+            }
+          }
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-11-01",
+          "channel": "stable",
+          "changelog": "Fixture A 1.0.0.",
+          "requires": {
+            "manager": ">=2.0.0"
+          },
+          "platforms": {
+            "pcvr": {
+              "games": [
+                "pcvr-*"
+              ],
+              "installDir": "_MMFixtureA",
+              "artifacts": [
+                {
+                  "kind": "plugin",
+                  "format": "file",
+                  "path": "_MMFixtureA.dll",
+                  "url": "__BASE__/a/MMFixtureA-1.0.0.dll",
+                  "sha256": "e2261a1c14ec6c0340717b808c62520440ec19a93bb2509ea0a11306150d955a",
+                  "size": 4608
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "aoq.mmfixture.zipslip",
+      "name": "MM Fixture ZipSlip",
+      "summary": "A zip with an entry escaping the install root: must be refused.",
+      "authors": [
+        "MM fixtures"
+      ],
+      "tags": [
+        "fixture"
+      ],
+      "releases": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-07",
+          "channel": "stable",
+          "platforms": {
+            "pcvr": {
+              "games": [
+                "pcvr-*"
+              ],
+              "installDir": "_MMFixtureZipSlip",
+              "artifacts": [
+                {
+                  "kind": "plugin",
+                  "format": "zip",
+                  "url": "__BASE__/a/MMFixtureZipSlip-1.0.0.zip",
+                  "sha256": "c724b0a0c6886b61d6ac7e5cbb9bdd3cb1c675515af88299b6a61f77b0ef49c2",
+                  "size": 441
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

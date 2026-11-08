@@ -1,0 +1,83 @@
+# mm-widgets headless run A (public 0.5.0): panel occluder (item 2), pinned descriptions (item 11), keyboard (9/18)
+-call AoQModManager.TestHooks Ping
+-click ModManagerButton
+!sleep 2
+-call AoQModManager.TestHooks BladeInfo
+# ---- item 2: blades behind/in front of the panel, occluder off (before) and on (after)
+-call AoQModManager.TestHooks Occluder off
+!sleep 1
+!shot mmw-ghost-natural-before
+-call AoQModManager.TestHooks BladeAt left 40 30 40
+-call AoQModManager.TestHooks BladeAt right -90 -40 -70
+!sleep 1
+!shot mmw-ghost-before
+-call AoQModManager.TestHooks Occluder on
+!sleep 1
+!shot mmw-ghost-after
+# ---- item 11: pinned descriptions
+-call AoQModManager.TestHooks DescProbe
+!sleep 1
+-call AoQModManager.TestHooks DescPinState
+-click "MM_Short tip_info"
+!sleep 1
+-call AoQModManager.TestHooks DescPinState
+-call AoQModManager.TestHooks ScrollState
+-click "MM_Long tip_info"
+!sleep 1
+-call AoQModManager.TestHooks DescPinState
+!shot mmw-pin-long
+-click MM_DescDown
+-call AoQModManager.TestHooks DescPinState
+-call AoQModManager.TestHooks Hover "MM_Short tip"
+-call AoQModManager.TestHooks DescPinState
+-click "MM_Typed_label"
+-call AoQModManager.TestHooks DescPinState
+-click "MM_Typed_label"
+!sleep 1
+-call AoQModManager.TestHooks DescPinState
+-click "MM_No desc_label"
+-call AoQModManager.TestHooks DescPinState
+-click MM_DescClose
+!sleep 1
+-call AoQModManager.TestHooks DescPinState
+-click MM_InfoRow_info
+!sleep 1
+-call AoQModManager.TestHooks DescPinState
+!shot mmw-pin-info
+-click MM_PageNext
+-call AoQModManager.TestHooks ScrollState
+# ---- items 9/18: keyboard popup, physical keys (polled fallback; the harness injects GetKeyDown)
+-click "MM_Typed_kbd"
+!sleep 1
+-hold LeftShift on
+-key H
+-hold LeftShift off
+-key I
+-key Space
+-key Alpha5
+-key Alpha6
+-call AoQModManager.TestHooks Popups
+!shot mmw-kbd-typing
+-key Backspace
+-key Return
+!sleep 1
+-get AoQModManager.TestHooks.DpTyped
+-click "MM_Typed_kbd"
+!sleep 1
+-key X
+-key Escape
+!sleep 1
+-call AoQModManager.TestHooks Popups
+-get AoQModManager.TestHooks.DpTyped
+# API page (ModMenuBridge TextField bound to a ConfigEntry<string>)
+-call AoQModManager.TestHooks OpenMenu mmprobe choices
+!sleep 1
+-ui kbd
+-click "MMP_Cfg text_kbd"
+!sleep 1
+-key B
+-key Return
+!sleep 1
+-get _MMProbe.Plugin.CfgText.Value
+-call AoQModManager.TestHooks Mem
+!errors

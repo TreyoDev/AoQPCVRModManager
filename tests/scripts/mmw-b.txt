@@ -1,0 +1,58 @@
+# mm-widgets headless run B (public 0.5.0): occluder diagnosis/before-after (item 2), keyboard physical keys (9/18)
+-click ModManagerButton
+!sleep 2
+-call AoQModManager.TestHooks RenderInfo
+-call AoQModManager.TestHooks BladeAt 0 0 0 25
+-call AoQModManager.TestHooks BladeAt 1 0 0 -40
+-call AoQModManager.TestHooks RenderInfo
+-call AoQModManager.TestHooks Occluder off
+!sleep 1
+!shot mmw2-behind-off
+-call AoQModManager.TestHooks Occluder on
+!sleep 1
+!shot mmw2-behind-on
+-call AoQModManager.TestHooks Occluder show
+!sleep 1
+!shot mmw2-occluder-show
+-call AoQModManager.TestHooks BladeHighlight off
+-call AoQModManager.TestHooks Occluder off
+!sleep 1
+!shot mmw2-behind-off-nohl
+-call AoQModManager.TestHooks BladeHighlight on
+-call AoQModManager.TestHooks Occluder on
+# keyboard (internal page): physical keys via the polled fallback, Enter commits, Esc cancels
+-call AoQModManager.TestHooks DescProbe
+!sleep 1
+-click "MM_Typed_kbd"
+!sleep 1
+-hold LeftShift on
+-key H
+-hold LeftShift off
+-key I
+-key Space
+-key Alpha5
+-key Alpha6
+-call AoQModManager.TestHooks Popups
+!shot mmw2-kbd-typing
+-key Backspace
+-key Return
+!sleep 1
+-call AoQModManager.TestHooks Popups
+-get AoQModManager.TestHooks.DpTyped
+-click "MM_Typed_kbd"
+!sleep 1
+-key X
+-key Escape
+!sleep 1
+-call AoQModManager.TestHooks Popups
+-get AoQModManager.TestHooks.DpTyped
+# laser keys still work in the same popup
+-click "MM_Typed_kbd"
+!sleep 1
+-click MM_Key_Clear
+-click MM_Key_A
+-click MM_Key_OK
+!sleep 1
+-get AoQModManager.TestHooks.DpTyped
+-call AoQModManager.TestHooks Mem
+!errors

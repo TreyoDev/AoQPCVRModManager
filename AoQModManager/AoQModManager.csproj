@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The manager plugin (GUID aoq.modManager). Every *.cs under AoQModManager/ is compiled, plus Shared/*.cs. -->
+  <PropertyGroup>
+    <AssemblyName>AoQModManager</AssemblyName>
+    <RootNamespace>AoQModManager</RootNamespace>
+    <Version>$(AoQMMVersion)</Version>
+    <AoQMMRefs>Game</AoQMMRefs>
+    <AoQMMDeploySubdir>plugins\AoQModManager</AoQMMDeploySubdir>
+    <AoQMMBuildInfoNamespace>AoQModManager</AoQMMBuildInfoNamespace>
+    <Product>AoQ Mod Manager</Product>
+    <Description>In-game mod manager, config pages, menu API and updater for Attack on Quest PCVR</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(AoQMMSharedDir)*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <!-- the public bridge is for OTHER mods; the host must never compile a copy of it -->
+    <Compile Remove="..\Bridge\**" />
+  </ItemGroup>
+
+  <!-- WP6 inventory (spec 6.6): reads BepInPlugin attributes of disabled/unloaded DLLs without loading them -->
+  <ItemGroup>
+    <Reference Include="Mono.Cecil"><HintPath>$(AoQBepInExCore)Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Self-heal payload (spec 7.6): the shim and the core are built first and embedded byte-for-byte. -->
+  <ItemGroup>
+    <ProjectReference Include="..\AoQModManager.Preloader\AoQModManager.Preloader.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\AoQModManager.Updater\AoQModManager.Updater.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <EmbeddedResource Include="..\AoQModManager.Preloader\bin\$(Configuration)\AoQModManager.Preloader.dll">
+      <LogicalName>AoQModManager.Embedded.AoQModManager.Preloader.dll</LogicalName>
+      <Link>Embedded\AoQModManager.Preloader.dll</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\AoQModManager.Updater\bin\$(Configuration)\AoQModManager.Updater.dll">
+      <LogicalName>AoQModManager.Embedded.AoQModManager.Updater.dll</LogicalName>
+      <Link>Embedded\AoQModManager.Updater.dll</Link>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

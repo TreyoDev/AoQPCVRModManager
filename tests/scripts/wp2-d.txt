@@ -1,0 +1,66 @@
+# WP2 headless run 2 (public 0.5.0): injection layout numbers, hold-to-repeat, description, press guard, scale, back
+-get @ExitMenu:RectTransform.anchoredPosition
+-get @Rewards:RectTransform.anchoredPosition
+-get @ModManagerButton:RectTransform.anchoredPosition
+-get @MenuFront:Transform.localScale
+-get @MenuFront:Transform.localPosition
+-call AoQModManager.TestHooks Probe 500
+!sleep 2.5
+-get @Rewards:RectTransform.anchoredPosition
+-get @ModManagerButton:RectTransform.anchoredPosition
+-get @MM_Shortcut_aoq_modManager_probe:RectTransform.anchoredPosition
+-get @ExitMenu:RectTransform.anchoredPosition
+-get @MenuFront:Transform.localScale
+-get @MenuFront:Transform.localPosition
+-click ModManagerButton
+!sleep 1
+-click MM_Menu_aoq_modManager_probe
+!sleep 0.5
+-call AoQModManager.TestHooks Reveal "MM_Probe Repeat"
+-call AoQModManager.TestHooks Hold "MM_Probe Repeat_run" true
+!sleep 1.5
+-call AoQModManager.TestHooks Hold "MM_Probe Repeat_run" false
+-get AoQModManager.TestHooks.ProbeRepeatRuns
+!sleep 0.6
+-get AoQModManager.TestHooks.ProbeRepeatRuns
+-click MM_Tab_Rows
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 2
+-click MM_Description
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 2
+!shot wp2-desc
+-click MM_Description
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 1
+# press guard: trigger down on Row 3, the list moves (views recycled), release+click on the same object
+-call AoQModManager.TestHooks Reveal "MM_Row 3"
+-call AoQModManager.TestHooks Hold "MM_Row 3_run" true
+-call AoQModManager.TestHooks Reveal "MM_Row 303"
+-call AoQModManager.TestHooks ReleaseClickHeld
+-get AoQModManager.TestHooks.RowRuns
+-click "MM_Row 303_run"
+-get AoQModManager.TestHooks.RowRuns
+# live panel scale
+-set AoQModManager.Host.HostSubsystem.PanelScale.Value 1.3
+!sleep 0.6
+-get @AoQModManagerPanel:RectTransform.localScale
+!shot wp2-scale
+-set AoQModManager.Host.HostSubsystem.PanelScale.Value 1
+!sleep 0.6
+-get @AoQModManagerPanel:RectTransform.localScale
+# back to home, OpenModManager bool-as-button, close
+-click MM_Back
+!sleep 0.5
+-call AoQModManager.TestHooks State
+-click MM_Close
+!sleep 0.5
+-set AoQModManager.Host.HostSubsystem.OpenModManager.Value true
+!sleep 0.5
+-get AoQModManager.Host.HostSubsystem.OpenModManager.Value
+-call AoQModManager.TestHooks State
+-click MM_Close
+!sleep 0.5
+-call AoQModManager.TestHooks State
+!errors
+!status

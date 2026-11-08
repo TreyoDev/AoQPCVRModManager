@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Updater core, loaded from bytes by the shim (code owned by WP6). mscorlib/System/System.Core only. -->
+  <PropertyGroup>
+    <AssemblyName>AoQModManager.Updater</AssemblyName>
+    <RootNamespace>AoQModManager.Updater</RootNamespace>
+    <Version>$(AoQMMVersion)</Version>
+    <AoQMMRefs>None</AoQMMRefs>
+    <AoQMMDeploySubdir>AoQModManager\bin</AoQMMDeploySubdir>
+    <AoQMMBuildInfoNamespace>AoQModManager.Updater</AoQMMBuildInfoNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(AoQMMSharedDir)*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

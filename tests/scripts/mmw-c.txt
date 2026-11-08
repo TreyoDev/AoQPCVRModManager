@@ -1,0 +1,14 @@
+# mm-widgets headless run C: ghost blades before/after the occluder (item 2) with free blade copies
+-click ModManagerButton
+!sleep 2
+-call AoQModManager.TestHooks Popups
+-click MM_Confirm_Yes
+-call AoQModManager.TestHooks GhostBlade 0 20 30 behind
+-call AoQModManager.TestHooks GhostBlade -40 -70 -80 front
+-call AoQModManager.TestHooks Occluder off
+!sleep 1
+!shot mmw3-ghost-before
+-call AoQModManager.TestHooks Occluder on
+!sleep 1
+-call AoQModManager.TestHooks Mem
+!errors

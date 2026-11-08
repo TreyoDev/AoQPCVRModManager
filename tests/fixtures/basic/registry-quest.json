@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "fixture",
+  "name": "MM fixture registry (basic)",
+  "homepage": "https://github.com/Treyo1928/AoQPCVRModManager",
+  "updated": "2026-11-07T00:00:00Z",
+  "gameBuilds": [
+    {
+      "id": "quest-0.5.0",
+      "platform": "quest",
+      "label": "Quest 0.5.0",
+      "match": {
+        "libil2cppSha256": []
+      }
+    }
+  ],
+  "mods": []
+}

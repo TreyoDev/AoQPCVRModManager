@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mod Manager v2 test fixture (WP8). Never packaged (NOPACKAGE). Other versions are built by
+       tests/fixtures-src/build-fixtures.sh with -p:FixtureVersion=X.Y.Z into tests/fixtures/_artifacts/. -->
+  <PropertyGroup>
+    <AssemblyName>_MMFixtureA</AssemblyName>
+    <RootNamespace>MMFixtureA</RootNamespace>
+    <FixtureVersion Condition="'$(FixtureVersion)' == ''">1.0.0</FixtureVersion>
+    <Version>$(FixtureVersion)</Version>
+    <AoQMMRefs>Game</AoQMMRefs>
+    <AoQMMBuildInfoNamespace>MMFixtureA</AoQMMBuildInfoNamespace>
+    <!-- no PDB: the DLL then has no build-path debug entry and is byte-identical on every machine (fixture hashes) -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+</Project>

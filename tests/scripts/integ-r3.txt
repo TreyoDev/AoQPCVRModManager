@@ -1,0 +1,22 @@
+# R3: Install B from its detail page (pulls in dependency A), then Update the manager, then Restart now
+-click MM_PageNext
+!sleep 1
+-ui _run
+-click MM_Install_run
+!sleep 1
+-call AoQModManager.TestHooks Popups
+-click MM_Confirm_Yes
+!sleep 6
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks UpdateState
+-click MM_Tab_Updates
+!sleep 1
+-click MM_Update_aoq_modManager_run
+!sleep 1
+-call AoQModManager.TestHooks Popups
+-click MM_Confirm_Yes
+!sleep 6
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks Popups
+-call AoQModManager.TestHooks UpdateState
+!shot integ-pending

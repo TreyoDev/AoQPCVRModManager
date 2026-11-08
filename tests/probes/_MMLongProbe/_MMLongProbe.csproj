@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Integration probe: a plugin without the menu API whose name, sections, keys, values and descriptions are far
+       too long for the panel (text overflow, marquee, wrapping checks). Never packaged. -->
+  <PropertyGroup>
+    <AssemblyName>_MMLongProbe</AssemblyName>
+    <RootNamespace>MMLongProbe</RootNamespace>
+    <Version>1.0.0</Version>
+    <AoQMMRefs>Game</AoQMMRefs>
+  </PropertyGroup>
+</Project>

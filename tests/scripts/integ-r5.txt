@@ -1,0 +1,17 @@
+# R5: hotkeys ignored while a popup is open (F5 + child hotkey F2), row icons + header image on MM Probe
+-click ModManagerButton
+!sleep 1
+-click MM_CloseGame
+!sleep 1
+-call AoQModManager.TestHooks Popups
+key F5
+key F2
+!sleep 1
+-call AoQModManager.TestHooks State
+-call AoQModManager.TestHooks Popups
+-click MM_Confirm_No
+!sleep 1
+-click MM_Menu_mmprobe
+!sleep 3
+-call AoQModManager.TestHooks ImageStats
+!shot integ-icons

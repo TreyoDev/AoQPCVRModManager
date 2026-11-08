@@ -1,0 +1,18 @@
+# mm-telemetry boot 2, continued: share OFF + a source URL not yet reported this launch -> only the anonymous counter
+-set AoQModManager.Registry.Telemetry.Share.Value false
+-set AoQModManager.Registry.RegistrySubsystem.Sources.Value "http://127.0.0.1:18702/registry.json?v=2"
+-call AoQModManager.TestHooks CheckNow
+!sleep 5
+-call AoQModManager.TestHooks Pin aoq.mmfixture.a "http://127.0.0.1:18702/registry.json?v=2"
+-call AoQModManager.TestHooks Page Updates
+-click MM_Tab_Browse
+!sleep 1
+-click MM_Tab_Updates
+!sleep 2
+!shot tel-beta-updates
+-call AoQModManager.TestHooks Update aoq.mmfixture.a
+!sleep 6
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks Telemetry
+!fixture log 8
+!errors

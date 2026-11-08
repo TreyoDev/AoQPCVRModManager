@@ -1,0 +1,165 @@
+# WP3 headless run B (public 0.5.0): fixes from run A + popup churn (no leaks) + head-locked toast.
+-call AoQModManager.TestHooks UiProbe
+!sleep 2
+-click ModManagerButton
+!sleep 1
+-click MM_Menu_wp3
+!sleep 1
+-click MM_Tab_Inputs
+!sleep 1
+# --- numpad from the slider row
+-click MM_Speed_numpad
+-click MM_Num_3
+-click MM_Num_OK
+-get AoQModManager.TestHooks.UiSpeed
+# --- preset chips readable
+-click MM_Callsign_kbd
+-click MM_Preset_SCOUT
+-call AoQModManager.TestHooks Popups
+!shot wp3b-presets
+-click MM_Key_Cancel
+-call AoQModManager.TestHooks Mem
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-click MM_Exact_numpad
+-click MM_Num_Cancel
+-click MM_FreeText_kbd
+-click MM_Key_Cancel
+-call AoQModManager.TestHooks Popups
+-call AoQModManager.TestHooks Mem
+-click MM_Tab_Values
+!sleep 1
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-click MM_Tint_color
+-click MM_Color_Cancel
+-call AoQModManager.TestHooks Popups
+-call AoQModManager.TestHooks Mem
+# --- Ctrl+H shortcut capture; a modifier alone (LeftShift) counts at its release
+-call AoQModManager.TestHooks Reveal MM_Combo
+-click MM_Combo_capture
+!sleep 0.5
+-hold LeftControl on
+!sleep 0.3
+-key H
+!sleep 0.3
+-hold LeftControl off
+-get AoQModManager.TestHooks.UiShortcut
+-call AoQModManager.TestHooks Reveal MM_Hotkey
+-click MM_Hotkey_capture
+!sleep 0.5
+-key LeftShift
+!sleep 0.5
+-get AoQModManager.TestHooks.UiKey
+# --- picker None clears a key-name bind
+-call AoQModManager.TestHooks Reveal MM_HotkeyName
+-click MM_HotkeyName_dropdown
+-click MM_Opt_None
+-get AoQModManager.TestHooks.UiKeyName
+# --- Text page: 3-line block, stick stays on the hovered text block
+-click MM_Tab_Text
+!sleep 1
+-call AoQModManager.TestHooks HoverScroll MM_Scroller
+-ovraxis PrimaryThumbstick 0 -1 RTouch 40
+!sleep 2
+-call AoQModManager.TestHooks TextScroll MM_Scroller
+-ovraxis clear
+-call AoQModManager.TestHooks Hover off
+-ovraxis PrimaryThumbstick 0 1 RTouch 40
+!sleep 2
+-ovraxis clear
+!shot wp3b-text
+-call AoQModManager.TestHooks Reveal MM_MissingImg
+!sleep 1
+!shot wp3b-images
+# --- head-locked toast with the panel closed
+-menu close
+!sleep 1
+-call AoQModManager.TestHooks Toast "Head toast"
+!sleep 0.5
+-call AoQModManager.TestHooks ToastState
+!shot wp3b-toast-head
+-call AoQModManager.TestHooks ImageStats
+-call AoQModManager.TestHooks Mem
+!errors
+!status

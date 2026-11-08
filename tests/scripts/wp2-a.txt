@@ -1,0 +1,176 @@
+# WP2 headless run A (public 0.5.0): injection, open/close, leaderboard, widgets, gates
+-call AoQModManager.TestHooks Ping
+-call AoQModManager.TestHooks Subsystems
+-call AoQModManager.TestHooks Services
+-call AoQModManager.TestHooks Probe 500
+!sleep 3
+-find ModManagerButton
+-find MM_Shortcut_aoq_modManager_probe
+-tree InteractMenu 1
+!shot wp2-gamemenu
+# --- open from the game menu button
+-click ModManagerButton
+!sleep 1
+-call AoQModManager.TestHooks State
+-ui MM_
+!shot wp2-home
+# --- menu close underneath closes it and restores InteractMenu
+-menu close
+!sleep 1
+-call AoQModManager.TestHooks State
+-menu open
+!sleep 1
+-call AoQModManager.TestHooks State
+# --- F5 from gameplay (game menu closed): opens the game menu too, F5 again closes both
+-menu close
+!sleep 1
+-key F5
+!sleep 1
+-call AoQModManager.TestHooks State
+-menu state
+-key F5
+!sleep 1
+-call AoQModManager.TestHooks State
+-menu state
+# --- leaderboard board: closed on open, not restored on close
+-find Leaderboards
+-active Leaderboards on
+-key F5
+!sleep 1
+-find Leaderboards
+-call AoQModManager.TestHooks State
+-key F5
+!sleep 1
+-find Leaderboards
+# --- probe menu via its hotkey F4 (game menu closed) and the shortcut button
+-key F4
+!sleep 1
+-call AoQModManager.TestHooks State
+-key F4
+!sleep 1
+-menu open
+!sleep 1
+-click MM_Shortcut_aoq_modManager_probe
+!sleep 1
+-call AoQModManager.TestHooks State
+-call AoQModManager.TestHooks DumpRows 14
+!shot wp2-widgets1
+# toggles
+-click "MM_Probe Switch"
+-click "MM_Probe Checkbox"
+-click "MM_Probe OnOff_on"
+-get AoQModManager.TestHooks.ProbeSwitch
+-get AoQModManager.TestHooks.ProbeCheck
+-get AoQModManager.TestHooks.ProbeOnOff
+# trigger run + confirm (two clicks)
+-click "MM_Probe Run_run"
+-get AoQModManager.TestHooks.ProbeRuns
+-click "MM_Probe Confirm"
+-get AoQModManager.TestHooks.ProbeConfirmRuns
+-call AoQModManager.TestHooks Hover "MM_Probe Confirm"
+!shot wp2-confirm
+-click "MM_Probe Confirm_run"
+-get AoQModManager.TestHooks.ProbeConfirmRuns
+# hold-to-activate: a click never runs it, a 1.5 s hold runs it once
+-click "MM_Probe Hold_run"
+-get AoQModManager.TestHooks.ProbeHoldRuns
+-call AoQModManager.TestHooks Hold "MM_Probe Hold_run" true
+!sleep 0.5
+!shot wp2-holdfill
+!sleep 1.2
+-call AoQModManager.TestHooks Hold "MM_Probe Hold_run" false
+-get AoQModManager.TestHooks.ProbeHoldRuns
+# hold-to-repeat
+-call AoQModManager.TestHooks Hold "MM_Probe Repeat_run" true
+!sleep 1.5
+-call AoQModManager.TestHooks Hold "MM_Probe Repeat_run" false
+-get AoQModManager.TestHooks.ProbeRepeatRuns
+!sleep 0.5
+-get AoQModManager.TestHooks.ProbeRepeatRuns
+# cooldown, returned text, coroutine, throwing callback
+-call AoQModManager.TestHooks Reveal "MM_Probe Cooldown"
+-click "MM_Probe Cooldown_run"
+-click! "MM_Probe Cooldown_run"
+-get AoQModManager.TestHooks.ProbeCooldownRuns
+-click "MM_Probe Text_run"
+-call AoQModManager.TestHooks Hover "MM_Probe Text"
+-click "MM_Probe Coroutine_run"
+-call AoQModManager.TestHooks DumpRows 14
+!sleep 1.5
+-get AoQModManager.TestHooks.ProbeCoDone
+-click "MM_Probe Throw_run"
+-call AoQModManager.TestHooks Hover "MM_Probe Throw"
+!shot wp2-error
+-click "MM_Probe Throw_run"
+-get AoQModManager.TestHooks.ProbeThrows
+# numbers: stepper, hold repeat to the max, step precision, choices
+-call AoQModManager.TestHooks Reveal "MM_Probe Int"
+-click "MM_Probe Int_minus"
+-get AoQModManager.TestHooks.ProbeInt
+-call AoQModManager.TestHooks Hold "MM_Probe Int_plus" true
+!sleep 1.6
+-call AoQModManager.TestHooks Hold "MM_Probe Int_plus" false
+-get AoQModManager.TestHooks.ProbeInt
+-click "MM_Probe Float_plus"
+-click "MM_Probe Float_step"
+-click "MM_Probe Float_plus"
+-get AoQModManager.TestHooks.ProbeFloat
+-click "MM_Probe Choice_next"
+-get AoQModManager.TestHooks.ProbeChoice
+-click "MM_Probe Choice_prev"
+-click "MM_Probe Choice_prev"
+-get AoQModManager.TestHooks.ProbeChoice
+-click "MM_Probe Enum_next"
+-get AoQModManager.TestHooks.ProbeEnum
+-call AoQModManager.TestHooks DumpRows 14
+!shot wp2-widgets2
+# status rows, sub page, list, placeholders
+-call AoQModManager.TestHooks Reveal "MM_Probe Status"
+-call AoQModManager.TestHooks DumpRows 14
+!shot wp2-widgets3
+-call AoQModManager.TestHooks Reveal "MM_Probe Sub"
+-click "MM_Probe Sub"
+!sleep 0.5
+-call AoQModManager.TestHooks State
+-click MM_Back
+!sleep 0.5
+-call AoQModManager.TestHooks State
+-call AoQModManager.TestHooks Reveal "MM_Item_Item 3"
+-click "MM_Item_Item 3"
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 16
+!shot wp2-list
+-click MM_Act_Ping
+-get AoQModManager.TestHooks.ListActionRuns
+-click "MM_Item_Item 3"
+!sleep 0.5
+-call AoQModManager.TestHooks Reveal "MM_Probe Future"
+-call AoQModManager.TestHooks DumpRows 12
+# gates: single player
+-click MM_Tab_Gates
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 12
+-call AoQModManager.TestHooks Hover "MM_Gate MP"
+-call AoQModManager.TestHooks Hover "MM_Gate EnabledWhen"
+!shot wp2-gates-sp
+-click "MM_Gate Allowed"
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 12
+-set AoQModManager.Plugin.ShowAdvanced.Value true
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 12
+-set AoQModManager.Plugin.ShowAdvanced.Value false
+# gates: in a room (we are the master client)
+-photon connect
+!wait '^connected=1' 60
+-photon create wp2gates71 4
+!wait '^inRoom=1' 60
+!sleep 1
+-call AoQModManager.TestHooks DumpRows 12
+!shot wp2-gates-mp
+-photon leave
+!wait '^inRoom=0' 60
+# focus loss closes
+-call AoQModManager.TestHooks FocusLoss
+-call AoQModManager.TestHooks State
+!status

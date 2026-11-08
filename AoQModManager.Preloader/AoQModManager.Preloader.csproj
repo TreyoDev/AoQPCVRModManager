@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The preloader shim (frozen contract, < 150 lines, code owned by WP6). Refs BepInEx.Preloader + Mono.Cecil only.
+       Shared/ is NOT linked: the shim must stay tiny and never change; all logic lives in the Updater core. -->
+  <PropertyGroup>
+    <AssemblyName>AoQModManager.Preloader</AssemblyName>
+    <RootNamespace>AoQModManager.Preloader</RootNamespace>
+    <Version>1.0.0</Version>
+    <AoQMMRefs>Preloader</AoQMMRefs>
+    <AoQMMDeploySubdir>patchers\AoQModManager</AoQMMDeploySubdir>
+  </PropertyGroup>
+</Project>

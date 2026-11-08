@@ -1,0 +1,16 @@
+# Integration R1 (A, fixture mgr-update): Updates/Browse/detail UI, install B (+ dependency A) from Browse, manager self-update
+-set AoQModManager.Registry.RegistrySubsystem.Sources.Value "http://127.0.0.1:18700/registry.json"
+-call AoQModManager.TestHooks CheckNow
+!sleep 4
+-call AoQModManager.TestHooks UpdateState
+-click ModManagerButton
+!sleep 1
+-click MM_Tab_Updates
+!sleep 2
+-ui MM_
+!shot integ-updates
+-click MM_Tab_Browse
+!sleep 3
+-ui MM_
+-call AoQModManager.TestHooks ImageStats
+!shot integ-browse

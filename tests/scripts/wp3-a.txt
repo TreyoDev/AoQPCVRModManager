@@ -1,0 +1,297 @@
+# WP3 headless run A (public 0.5.0): popups, advanced widgets, text effects, images, toasts.
+# Deploy: AoQModManager (test build) + tests/probes/_MMProbe. Each check prints; results are read from the output.
+-call AoQModManager.TestHooks Subsystems
+-call AoQModManager.TestHooks Services
+-call AoQModManager.TestHooks UiProbe
+!sleep 2
+-click ModManagerButton
+!sleep 1
+-click MM_Menu_wp3
+!sleep 1
+-click MM_Tab_Inputs
+!sleep 1
+# --- numpad: 1 2 . 5 OK -> 12.5
+-click MM_Exact_numpad
+-click MM_Num_1
+-click MM_Num_2
+-click MM_Num_Dot
+-click MM_Num_5
+-call AoQModManager.TestHooks Popups
+!shot wp3-numpad
+-click MM_Num_OK
+-get AoQModManager.TestHooks.UiExact
+# --- out of range: 25 -> red, OK disabled (click does nothing), Cancel keeps 12.5
+-click MM_Exact_numpad
+-click MM_Num_2
+-click MM_Num_5
+-click MM_Num_OK
+-call AoQModManager.TestHooks Popups
+!shot wp3-numpad-red
+-click MM_Num_Cancel
+-get AoQModManager.TestHooks.UiExact
+# --- slider: SetSlider 0.5 on 1..40 step 0.5 -> 20.5; plus -> 21; log scale row shares the value
+-call AoQModManager.TestHooks SetSlider MM_Speed_slider 0.5
+-get AoQModManager.TestHooks.UiSpeed
+-click MM_Speed_plus
+-get AoQModManager.TestHooks.UiSpeed
+-call AoQModManager.TestHooks SetSlider MM_LogScale_slider 0.5
+-get AoQModManager.TestHooks.UiSpeed
+-call AoQModManager.TestHooks SetSlider MM_Count_slider 0.7
+-get AoQModManager.TestHooks.UiCount
+# --- keyboard: Shift A b c Space 1 -> "Abc 1"
+-click MM_FreeText_kbd
+-click MM_Key_Shift
+-click MM_Key_A
+-click MM_Key_B
+-click MM_Key_C
+-click MM_Key_Space
+-click MM_Key_1
+-call AoQModManager.TestHooks Popups
+!shot wp3-keyboard
+-click MM_Key_OK
+-get AoQModManager.TestHooks.UiText
+# --- presets, validator, max length (Callsign, Name layout, max 12)
+-click MM_Callsign_kbd
+-click MM_Preset_TITAN
+-call AoQModManager.TestHooks Popups
+-click MM_Key_Clear
+-click MM_Key_B
+-click MM_Key_A
+-click MM_Key_D
+-click MM_Key_OK
+-call AoQModManager.TestHooks Popups
+!shot wp3-validator
+-click MM_Key_Back
+-click MM_Key_OK
+-get AoQModManager.TestHooks.UiCallsign
+# --- password mask; Escape cancels on the flat screen
+-click MM_Secret_kbd
+-click MM_Key_X
+-click MM_Key_Y
+-call AoQModManager.TestHooks Popups
+-click MM_Key_OK
+-click MM_Secret_kbd
+-key Escape
+!sleep 0.3
+-call AoQModManager.TestHooks Popups
+# --- dropdown pick MM_Opt_Hard
+-call AoQModManager.TestHooks Reveal MM_Difficulty
+-click MM_Difficulty_dropdown
+!shot wp3-dropdown
+-click MM_Opt_Hard
+-get AoQModManager.TestHooks.UiChoice
+# --- 30 options: filter "25" through the keyboard on top of the dropdown
+-call AoQModManager.TestHooks Reveal MM_BigList
+-click MM_BigList_dropdown
+-click MM_Opts_Filter
+-click MM_Key_2
+-click MM_Key_5
+-click MM_Key_OK
+-call AoQModManager.TestHooks Popups
+-click MM_Opt_Opt-25
+-get AoQModManager.TestHooks.UiBig
+# --- flags checklist: + Water + Air (Fire already set)
+-call AoQModManager.TestHooks Reveal MM_Elements
+-click MM_Elements_dropdown
+-click MM_Opt_Water
+-click MM_Opt_Air
+!shot wp3-checklist
+-click MM_Opts_OK
+-get AoQModManager.TestHooks.UiFlags
+# ===== Values page
+-click MM_Tab_Values
+!sleep 1
+!shot wp3-values
+# --- colour: mod swatch (magenta), hue +, alpha -, value slider 0.5, then hex 00FF0080
+-click MM_Tint_color
+-click MM_Color_Swatch12
+-click MM_Color_H_plus
+-click MM_Color_A_minus
+-call AoQModManager.TestHooks SetSlider MM_Color_V_slider 0.5
+-call AoQModManager.TestHooks Popups
+!shot wp3-color
+-click MM_Color_Hex
+-click MM_Key_Clear
+-click MM_Key_0
+-click MM_Key_0
+-click MM_Key_F
+-click MM_Key_F
+-click MM_Key_0
+-click MM_Key_0
+-click MM_Key_8
+-click MM_Key_0
+-click MM_Key_OK
+-call AoQModManager.TestHooks Popups
+-click MM_Color_OK
+-call AoQModManager.TestHooks UiValues
+# --- vector: x plus, y numpad 3, z numpad 9 out of range (cancel), capture
+-click MM_Offset_x_plus
+-click MM_Offset_y_numpad
+-click MM_Num_3
+-click MM_Num_OK
+-click MM_Offset_z_numpad
+-click MM_Num_9
+-call AoQModManager.TestHooks Popups
+-click MM_Num_Cancel
+-get AoQModManager.TestHooks.UiVec
+-click MM_Offset_capture
+-get AoQModManager.TestHooks.UiVec
+# --- key picker (VR path): Function group, F9
+-call AoQModManager.TestHooks Reveal MM_Hotkey
+-click MM_Hotkey_dropdown
+-click MM_KeyGroup_Function
+!shot wp3-keypicker
+-click MM_Opt_F9
+-get AoQModManager.TestHooks.UiKey
+# --- capture with key F9 (KeyBindName), Ctrl+H (KeyboardShortcut), controller One (ControllerBind)
+-call AoQModManager.TestHooks Reveal MM_HotkeyName
+-click MM_HotkeyName_capture
+!sleep 0.5
+!shot wp3-capture
+-key F9
+!sleep 0.5
+-get AoQModManager.TestHooks.UiKeyName
+-call AoQModManager.TestHooks Reveal MM_Combo
+-click MM_Combo_capture
+!sleep 0.5
+-hold LeftControl on
+-key H
+!sleep 0.3
+-hold LeftControl off
+-get AoQModManager.TestHooks.UiShortcut
+-call AoQModManager.TestHooks Reveal MM_Pad
+-click MM_Pad_capture
+!sleep 0.5
+-ovr One LTouch
+!sleep 0.5
+-get AoQModManager.TestHooks.UiPad
+# --- string list: add delta, move, remove
+-call AoQModManager.TestHooks Reveal MM_Names
+-click MM_Names_add
+-click MM_Key_D
+-click MM_Key_E
+-click MM_Key_L
+-click MM_Key_T
+-click MM_Key_A
+-click MM_Key_OK
+!sleep 0.5
+-get AoQModManager.TestHooks.UiList
+-call AoQModManager.TestHooks Reveal MM_Names_Item0
+-click MM_Names_Item0_down
+!sleep 0.5
+-get AoQModManager.TestHooks.UiList
+-call AoQModManager.TestHooks Reveal MM_Names_Item2
+-click MM_Names_Item2_remove
+!sleep 0.5
+-get AoQModManager.TestHooks.UiList
+-call AoQModManager.TestHooks Reveal MM_Names_Item1
+-click MM_Names_Item1_up
+!sleep 0.5
+-get AoQModManager.TestHooks.UiList
+# --- table: sort by Score ascending, bump row 0 (Mikasa 5), sort descending
+-call AoQModManager.TestHooks Reveal MM_Scores_Row4
+-click MM_Scores_Col_Score
+!sleep 0.5
+-click MM_Scores_Row0_Bump
+!sleep 0.5
+-click MM_Scores_Col_Score
+!sleep 0.5
+!shot wp3-table
+-call AoQModManager.TestHooks UiValues
+# ===== Text page
+-click MM_Tab_Text
+!sleep 1
+# --- marquee on the long toggle label
+-call AoQModManager.TestHooks Hover MM_LongToggle
+!sleep 1.2
+-call AoQModManager.TestHooks Marquee MM_LongToggle
+!sleep 0.5
+-call AoQModManager.TestHooks Marquee MM_LongToggle
+!shot wp3-marquee
+-call AoQModManager.TestHooks Hover off
+# --- text block scroll: page button, then thumbstick while hovered (panel list must not move)
+-call AoQModManager.TestHooks TextScroll MM_Scroller
+-click MM_Scroller_next
+-call AoQModManager.TestHooks TextScroll MM_Scroller
+-call AoQModManager.TestHooks HoverScroll MM_Scroller
+-ovraxis PrimaryThumbstick 0 -1 RTouch 20
+!sleep 1
+-call AoQModManager.TestHooks TextScroll MM_Scroller
+-ovraxis clear
+-call AoQModManager.TestHooks Hover off
+# --- info popup (scrolls), confirm trigger (No then Yes)
+-click MM_HasInfo_info
+-click MM_Info_Down
+-call AoQModManager.TestHooks Popups
+!shot wp3-info
+-click MM_Info_Close
+-click MM_ConfirmMe_run
+-click MM_Confirm_No
+-click MM_ConfirmMe_run
+!shot wp3-confirm
+-click MM_Confirm_Yes
+-get AoQModManager.TestHooks.UiTableRuns
+# --- links: https confirm (test build doesn't open), http refused
+-call AoQModManager.TestHooks Reveal MM_BadLink
+-click MM_Docs
+-click MM_Confirm_Yes
+-click MM_BadLink
+-call AoQModManager.TestHooks State
+# --- images: file, resource, texture, missing
+-call AoQModManager.TestHooks Reveal MM_MissingImg
+!sleep 1
+-call AoQModManager.TestHooks ImageStats
+!shot wp3-images
+# --- toast on the panel
+-call AoQModManager.TestHooks Toast "Hello from WP3"
+!sleep 0.5
+-call AoQModManager.TestHooks ToastState
+!shot wp3-toast-panel
+# --- menu button closes the popup first, the menu stays open
+-click MM_Tab_Inputs
+!sleep 0.5
+-click MM_Exact_numpad
+-ovr Start LTouch
+!sleep 0.6
+-call AoQModManager.TestHooks Popups
+-menu state
+-call AoQModManager.TestHooks State
+# --- menu close with a popup open: the popup closes first, then the panel
+-click MM_Exact_numpad
+-menu close
+!sleep 1
+-call AoQModManager.TestHooks Popups
+-call AoQModManager.TestHooks State
+# --- toast with the panel closed: head-locked canvas
+-call AoQModManager.TestHooks Toast "Head toast"
+!sleep 0.5
+-call AoQModManager.TestHooks ToastState
+!shot wp3-toast-head
+# --- background confirm waits for the panel
+-call AoQModManager.TestHooks BackgroundConfirm
+-menu open
+!sleep 0.5
+-click ModManagerButton
+!sleep 1
+-call AoQModManager.TestHooks Popups
+!shot wp3-bgconfirm
+-click MM_Confirm_Yes
+-get AoQModManager.TestHooks.UiTableRuns
+# ===== bridge-built entries of _MMProbe (WP4) in WP3 widgets
+-click MM_Close
+!sleep 0.5
+-menu open
+-click ModManagerButton
+!sleep 1
+-click MM_Menu_mmprobe
+!sleep 1
+-click MMP_Tab_More
+!sleep 1
+!shot wp3-mmprobe-more
+-call AoQModManager.TestHooks Reveal "MMP_Missing image"
+!sleep 1
+!shot wp3-mmprobe-images
+-call AoQModManager.TestHooks ImageStats
+-call AoQModManager.TestHooks Mem
+!errors
+!status

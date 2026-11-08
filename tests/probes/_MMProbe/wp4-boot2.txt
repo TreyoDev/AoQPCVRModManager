@@ -1,0 +1,18 @@
+# WP4 boot 2: probes WITHOUT the v2 manager (v1 restored by dev.sh): everything must be a silent no-op
+get _MMProbe.Plugin.Present
+get _MMProbe.Plugin.HostApi
+get _MMProbe.Plugin.AwakePresent
+get _MMProbeEarly.Plugin.StartPresent
+get _MMProbeEarly.Plugin.StartIsOpen
+get _MMProbe.Plugin.MenuOpen
+get _MMProbe.Plugin.OpenId
+call _MMProbe.Plugin OpenMenu
+call _MMProbe.Plugin CloseMenu
+call _MMProbe.Plugin DoToast
+call _MMProbe.Plugin DoRefresh
+call _MMProbe.Plugin Bump
+call _MMProbe.Plugin LateTip
+call _MMProbe.Plugin LateEntry
+get _MMProbe.Plugin.CfgBool.Value
+!status
+!errors

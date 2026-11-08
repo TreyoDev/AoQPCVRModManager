@@ -1,0 +1,23 @@
+{
+  "name": "aoq-mods-registry",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Registry Worker (+ D1 download counter and opt-out usage stats) and tooling for AoQ Mod Manager v2 (mods.treyo.dev)",
+  "author": "Treyo",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "fill": "node scripts/fill-registry.mjs --src registry.src.json --out public",
+    "validate": "node scripts/validate-registry.mjs public/registry.json public/registry-pcvr.json public/registry-quest.json",
+    "dev": "wrangler dev --test-scheduled",
+    "migrate:local": "wrangler d1 migrations apply aoq-mods --local",
+    "migrate:remote": "wrangler d1 migrations apply aoq-mods --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "comment": "wrangler is only needed for dev/migrate/deploy. Tests, fill and validate use plain Node with no dependencies (the Worker tests use node:sqlite, Node 22.5+; fill/validate need Node 18+)."
+}

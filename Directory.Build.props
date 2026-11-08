@@ -1,0 +1,86 @@
+<Project>
+  <!--
+    AoQ Mod Manager v2: shared build settings for every project in this repo (plugin, preloader shim, updater core,
+    unit runner, test probes and fixture plugins under tests/).
+
+    Per project (set in the csproj, read here in the item pass, so the order of definition does not matter):
+      AoQMMRefs = Game (default: game + Unity + BepInEx + HarmonyX + Photon)
+                | Preloader (BepInEx, BepInEx.Preloader, Mono.Cecil only)
+                | None (mscorlib/System/System.Core only)
+      AoQMMDeploySubdir = folder under <game>/BepInEx/ that the PostBuild copy targets (only with AoQDeployDir).
+
+    Global switches (msbuild -p:...):
+      AoQGameDir=<game root>   references (default: <repo>/gameref/, a git-ignored folder or symlink to a PUBLIC 0.5.0
+                               install with BepInEx; or set it once in the git-ignored <repo>/AoQGameDir.local.props)
+      AoQMMTestBuild=true      test flavour: AOQMM_TESTBUILD defined + [assembly: AssemblyMetadata("AoQMM.TestBuild","true")]
+                               (build.sh with the test switch). package.sh refuses any DLL carrying that marker.
+      AoQDeployDir=<game root> copy the outputs into that game after the build. Never set by default (v1's hard-coded
+                               C:\ path is what created the stray "C:" folder in this repo on Linux).
+      Configuration=Package    clean release build used only by package.sh (bin/Package, obj/Package).
+  -->
+  <!-- machine-local overrides (git-ignored), e.g. <AoQGameDir>/path/to/game/</AoQGameDir> -->
+  <Import Project="$(MSBuildThisFileDirectory)AoQGameDir.local.props" Condition="Exists('$(MSBuildThisFileDirectory)AoQGameDir.local.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>net46</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <AoQMMTestBuild Condition="'$(AoQMMTestBuild)' == ''">false</AoQMMTestBuild>
+    <AoQMMVersion>2.0.0</AoQMMVersion>
+    <Optimize Condition="'$(Configuration)' != 'Debug'">true</Optimize>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <!-- test and release flavours never share intermediates (DefineConstants changes are not always seen as inputs) -->
+    <IntermediateOutputPath Condition="'$(AoQMMTestBuild)' == 'true'">obj\$(Configuration)-Test\</IntermediateOutputPath>
+    <IntermediateOutputPath Condition="'$(AoQMMTestBuild)' != 'true'">obj\$(Configuration)\</IntermediateOutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS0618;CS0649;CS0169;CS0414;MSB3277;MSB3243</NoWarn>
+    <DefineConstants Condition="'$(AoQMMTestBuild)' == 'true'">$(DefineConstants);AOQMM_TESTBUILD</DefineConstants>
+
+    <AoQMMRepoDir>$(MSBuildThisFileDirectory)</AoQMMRepoDir>
+    <AoQMMSharedDir>$(MSBuildThisFileDirectory)Shared\</AoQMMSharedDir>
+    <AoQGameDir Condition="'$(AoQGameDir)' == ''">$(MSBuildThisFileDirectory)gameref\</AoQGameDir>
+    <AoQManaged>$(AoQGameDir)AttackOnQuest_Data\Managed\</AoQManaged>
+    <AoQBepInExCore>$(AoQGameDir)BepInEx\core\</AoQBepInExCore>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="bin\**;obj\**" />
+  </ItemGroup>
+
+  <!-- test marker, read by package.sh (a plain UTF-8 string in the custom attribute blob) and by BuildInfo -->
+  <ItemGroup Condition="'$(AoQMMTestBuild)' == 'true'">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>AoQMM.TestBuild</_Parameter1>
+      <_Parameter2>true</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!-- Game references (default) -->
+  <ItemGroup Condition="'$(AoQMMRefs)' == '' or '$(AoQMMRefs)' == 'Game'">
+    <Reference Include="Assembly-CSharp"><HintPath>$(AoQManaged)Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Oculus.VR"><HintPath>$(AoQManaged)Oculus.VR.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(AoQManaged)Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Photon3Unity3D"><HintPath>$(AoQManaged)Photon3Unity3D.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PhotonRealtime"><HintPath>$(AoQManaged)PhotonRealtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PhotonUnityNetworking"><HintPath>$(AoQManaged)PhotonUnityNetworking.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="$(AoQManaged)UnityEngine.dll"><Private>false</Private></Reference>
+    <Reference Include="$(AoQManaged)UnityEngine.*.dll"><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(AoQBepInExCore)BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(AoQBepInExCore)0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Preloader shim references -->
+  <ItemGroup Condition="'$(AoQMMRefs)' == 'Preloader'">
+    <Reference Include="BepInEx"><HintPath>$(AoQBepInExCore)BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Preloader"><HintPath>$(AoQBepInExCore)BepInEx.Preloader.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mono.Cecil"><HintPath>$(AoQBepInExCore)Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- every project: System.Core is implicit for SDK net46; nothing else for AoQMMRefs=None -->
+</Project>

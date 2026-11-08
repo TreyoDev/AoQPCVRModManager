@@ -1,0 +1,115 @@
+# Chrome pass (public 0.5.0): Mod Manager v2 + _MMProbe (+ UnRevive from the base game). One boot.
+-call AoQModManager.TestHooks Ping
+!sleep 4
+# --- item 1: only the Mods button on the game menu (the probe asks for a shortcut: ignored)
+-find ModManagerButton
+-find MM_Shortcut_aoq_modManager_probe
+# --- item 8: from the game menu: Game Menu keeps the game menu, Close Menu closes everything
+-menu open
+!sleep 1
+-click ModManagerButton
+!sleep 1
+-call AoQModManager.TestHooks State
+-ui MM_GameMenu
+-ui MM_Close
+!shot chrome-home
+-click MM_GameMenu
+!sleep 1
+-call AoQModManager.TestHooks State
+-click ModManagerButton
+!sleep 1
+-click MM_Close
+!sleep 1
+-call AoQModManager.TestHooks State
+-menu state
+# from gameplay with F5 (game menu closed): Game Menu leaves the game menu open
+-key F5
+!sleep 1
+-call AoQModManager.TestHooks State
+-click MM_GameMenu
+!sleep 1
+-call AoQModManager.TestHooks State
+-menu state
+-click ModManagerButton
+!sleep 1
+# --- item 19: sort (remembered in Display.ModsSort)
+-call AoQModManager.TestHooks DumpRows 8
+-set AoQModManager.Home.ModsPage.SortIndex 1
+!sleep 0.7
+-get AoQModManager.Home.ModsPage.Sort.Value
+-call AoQModManager.TestHooks DumpRows 8
+-set AoQModManager.Home.ModsPage.SortIndex 2
+!sleep 0.4
+-set AoQModManager.Home.ModsPage.SortIndex 3
+!sleep 0.7
+-get AoQModManager.Home.ModsPage.Sort.Value
+-call AoQModManager.TestHooks DumpRows 8
+!shot chrome-mods-sorted
+-set AoQModManager.Home.ModsPage.SortIndex 2
+!sleep 0.4
+-set AoQModManager.Home.ModsPage.SortIndex 1
+!sleep 0.4
+-click MM_Sort_dropdown
+-call AoQModManager.TestHooks PopupCloseTop
+-set AoQModManager.Home.ModsPage.SortIndex 0
+!sleep 0.7
+-get AoQModManager.Home.ModsPage.Sort.Value
+# --- item 20: a mod opens straight to its settings, manager Enabled switch on top
+-call AoQModManager.TestHooks Reveal MM_Mod_UnRevive
+-click MM_Mod_UnRevive_run
+!sleep 1
+-call AoQModManager.TestHooks State
+-call AoQModManager.TestHooks DumpRows 9
+!shot chrome-modpage
+# Enabled off -> confirm -> Cancel: stays on
+-click MM_ModEnabled
+!sleep 0.7
+-call AoQModManager.TestHooks Popups
+-click MM_Confirm_No
+!sleep 0.5
+-get AoQModManager.Home.ModsPage.SortIndex
+-click MM_Details_run
+!sleep 1
+-call AoQModManager.TestHooks State
+-call AoQModManager.TestHooks DumpRows 6
+-click MM_Back
+!sleep 0.5
+-click MM_Back
+!sleep 0.5
+# the probe: disable for real (immediate mode, no shim) then enable again from its page
+-call AoQModManager.TestHooks Reveal "MM_Mod_MM Probe"
+-click "MM_Mod_MM Probe_run"
+!sleep 1
+-call AoQModManager.TestHooks DumpRows 6
+-click MM_ModEnabled
+!sleep 0.7
+-click MM_Confirm_Yes
+!sleep 1.5
+-call AoQModManager.TestHooks DumpRows 4
+-call AoQModManager.TestHooks Manage
+-click MM_ModEnabled
+!sleep 1.5
+-call AoQModManager.TestHooks DumpRows 4
+-call AoQModManager.TestHooks Manage
+# --- item 14: Settings has no "Open Mod Manager" row
+-click MM_Tab_Settings
+!sleep 1
+-call AoQModManager.TestHooks Entry settings OpenModManager
+-call AoQModManager.TestHooks Entry settings "Open Mod Manager"
+-call AoQModManager.TestHooks Entry settings ModsSort
+-call AoQModManager.TestHooks Entry settings DesktopKey
+-call AoQModManager.TestHooks DumpPage settings
+-click MM_Tab_Mods
+!sleep 0.7
+# --- item 17: Close Game asks first; No keeps the game running and the panel open
+-click MM_CloseGame
+!sleep 0.7
+-call AoQModManager.TestHooks Popups
+!shot chrome-closegame
+-click MM_Confirm_No
+!sleep 0.5
+-call AoQModManager.TestHooks State
+-click MM_Close
+!sleep 1
+-call AoQModManager.TestHooks State
+!errors

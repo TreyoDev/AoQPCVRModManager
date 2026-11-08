@@ -1,67 +1,36 @@
-# AoQ Mod Manager
+# AoQ Mod Manager 2
 
-An in-game mod management menu for **Attack on Quest** (PCVR) built with BepInEx 5.
+An in-game mod manager for **Attack on Quest** (PCVR, BepInEx 5). Version 2 replaces the 1.x menu.
 
 ## Features
 
-- **In-game mod menu** accessible from the main menu via a "Mods" button — no desktop required
-- **Configure Mods** — browse all loaded mods and edit their BepInEx config settings in VR:
-  - Bool toggles (Enabled / Disabled button)
-  - Numeric steppers for `int` and `float` values with adjustable step precision
-  - On-screen keyboard for `string` values
-  - Config descriptions shown in-menu; falls back to the value type if no description is provided
-- **Manage Mods** — enable and disable mods at runtime by moving their DLLs in and out of the plugins folder; changes take effect after restarting the game
-  - AoQ Mod Manager itself cannot be disabled
-- **Modded indicator** — optionally appends a "MODDED (N mods)" tag to the version text on the main menu
-- **Close Game** button in the mod menu
+- **Mods**: every installed mod with a settings page built from its BepInEx config (toggles, sliders, steppers,
+  dropdowns, text with an on-screen keyboard, colours, vectors, key binds; `*Now` / "Button:" bools become buttons).
+  Mods that use the menu API (`ModMenuBridge.cs`) get their own tab with pages, lists, actions and images.
+- **Updates / Browse**: mods from registries (default `https://mods.treyo.dev/registry.json`, more can be added).
+  Downloads are https only and checked against their SHA-256; updates are staged and applied by a small preloader
+  the next time the game starts, with automatic rollback when an update does not load. "Restart now" relaunches
+  the game (through Steam when it was started from Steam).
+- **Manage**: enable / disable mods (applied at the next start), roll back the last update.
+- **Settings**: panel size, haptics, thumbstick scrolling, desktop key (F5), registry sources and update checks.
+- The leaderboard board closes while the menu is open; a "MODDED" tag can be shown on the main menu.
 
-<table>
-  <tr>
-    <td><img width="400" src="https://github.com/user-attachments/assets/3bd837a5-3957-4d4d-9abc-6da62e5355a4" /></td>
-    <td><img width="400" src="https://github.com/user-attachments/assets/b7227d27-94a4-4d9d-b285-d7a260e00459" /></td>
-  </tr>
-  <tr>
-    <td><img width="400" src="https://github.com/user-attachments/assets/9891f0d6-75d6-4293-8e32-8c2a21af0387" /></td>
-    <td><img width="400" src="https://github.com/user-attachments/assets/f6470a4a-dfc8-4a7d-9ffb-bd1409864ef0" /></td>
-  </tr>
-  <tr>
-    <td><img width="400" src="https://github.com/user-attachments/assets/d640d688-b909-4923-8fe2-317542367d01" /></td>
-    <td></td>
-  </tr>
-</table>
+Screenshots: `docs/screenshots/`.
 
+## Install
 
-## Requirements
+Extract `AoQModManager-<version>.zip` into the game folder (the folder with `AttackOnQuest.exe`). It contains:
+```
+BepInEx/plugins/AoQModManager/AoQModManager.dll
+BepInEx/patchers/AoQModManager/AoQModManager.Preloader.dll
+BepInEx/AoQModManager/bin/AoQModManager.Updater.dll
+```
+Delete the old 1.x `BepInEx/plugins/AoQModManager.dll` if it is still there (2.x also moves it aside on its first start).
+Open the menu with the **Mods** button in the game menu, or F5 on the desktop.
 
-- [BepInEx 5.4.x](https://github.com/BepInEx/BepInEx/releases) installed for Attack on Quest (PCVR)
+## For mod developers
 
-## Installation
-
-1. Download the latest `AoQModManager.dll` from the [Releases](https://github.com/Treyo1928/AoQPCVRModManager/releases) page
-2. Place it in your BepInEx plugins folder:
-   ```
-   AttackOnQuest/BepInEx/plugins/AoQModManager.dll
-   ```
-3. Launch the game — a "Mods" button will appear in the main menu
-
-## Configuration
-
-A config file is created at `BepInEx/config/aoq.modManager.cfg` on first launch.
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `Display > ShowModdedText` | `true` | Show "MODDED" indicator on the main menu version text |
-| `Display > ShowAllMods` | `false` | Show mods with no configurable settings in the list (greyed out) |
-| `Management > DisabledPluginsFolder` | `disabledPlugins` | Folder name (relative to BepInEx root) where disabled mod DLLs are stored. Renaming this migrates existing disabled mods automatically. |
-| `Management > ModRefreshInterval` | `0` | Auto-refresh interval in seconds for the mod lists. `0` = manual only. |
-
-## For Mod Developers
-
-AoQ Mod Manager automatically discovers and displays any `ConfigEntry<bool>`, `ConfigEntry<int>`, `ConfigEntry<float>`, or `ConfigEntry<string>` entries from your mod's BepInEx `Config`. No extra work needed — just use standard `Config.Bind()` calls and your settings will appear in the menu.
-
-The description string you pass to `Config.Bind()` is shown in the menu below the config name.
-
-## Building from Source
-
-Requires Visual Studio with .NET Framework 4.6 and BepInEx 5 references. Set the output path in your `.csproj` to point directly to your BepInEx plugins folder for one-click deployment.
-
+- Nothing to do for a settings page: use `Config.Bind()`.
+- For a custom menu, copy `Bridge/ModMenuBridge.cs` into your mod (no assembly reference needed): `docs/API.md`.
+- Registry format and hosting: `docs/REGISTRY.md`, server code in `server/`.
+- Building and testing the manager itself: `docs/README.md`.

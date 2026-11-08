@@ -1,0 +1,21 @@
+# R4 (after the manager self-update): install B from Browse > detail (pulls in dependency A), restart offer
+-call AoQModManager.TestHooks CheckNow
+!sleep 3
+-call AoQModManager.TestHooks State
+!sleep 1
+-click MM_Back
+!sleep 2
+-click MM_Mod_MM Fixture B_run
+!sleep 2
+-click MM_PageNext
+!sleep 1
+-ui Install
+-click MM_Install_aoq_mmfixture_b_run
+!sleep 1
+-call AoQModManager.TestHooks Popups
+!shot integ-install-confirm
+-click MM_Confirm_Yes
+!sleep 8
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks Popups
+-call AoQModManager.TestHooks UpdateState

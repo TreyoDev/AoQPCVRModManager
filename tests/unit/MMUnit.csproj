@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- net46 console test runner (run with mono): Shared/, Registry/Core and the Updater core, compiled from source
+       (no UnityEngine/BepInEx). Test classes live in tests/unit/*.cs (see Runner.cs). Exit code = failures. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MMUnit</AssemblyName>
+    <RootNamespace>MMUnit</RootNamespace>
+    <Version>$(AoQMMVersion)</Version>
+    <AoQMMRefs>None</AoQMMRefs>
+    <!-- BuildInfo for the namespaces of the sources compiled in here (plugin Registry/Core, Updater core) -->
+    <AoQMMBuildInfoNamespace>MMUnit;AoQModManager;AoQModManager.Updater</AoQMMBuildInfoNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(AoQMMSharedDir)*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\..\AoQModManager\Registry\Core\**\*.cs" Link="Registry\Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\AoQModManager.Updater\**\*.cs" Exclude="..\..\AoQModManager.Updater\bin\**;..\..\AoQModManager.Updater\obj\**" Link="Updater\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

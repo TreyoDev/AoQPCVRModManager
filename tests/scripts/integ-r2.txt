@@ -1,0 +1,5 @@
+# R2: mod detail of B (discovery)
+-click MM_Mod_MM Fixture B_run
+!sleep 2
+-ui MM_
+!shot integ-detail

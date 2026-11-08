@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP4 test probe (never packaged): every ModMenuBridge entry type and modifier. GUID zz.* sorts AFTER aoq.modManager,
+       so this probe exercises the direct (already attached) path. Uses the repo's Bridge/ModMenuBridge.cs as-is. -->
+  <PropertyGroup>
+    <AssemblyName>_MMProbe</AssemblyName>
+    <RootNamespace>_MMProbe</RootNamespace>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\Bridge\ModMenuBridge.cs" Link="ModMenuBridge.cs" />
+    <EmbeddedResource Include="probe.png" LogicalName="_MMProbe.probe.png" />
+    <None Update="probe.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

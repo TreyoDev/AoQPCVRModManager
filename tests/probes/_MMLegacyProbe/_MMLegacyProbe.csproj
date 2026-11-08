@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP5 test probe: a plugin WITHOUT the menu API whose ConfigEntries cover every auto config row type
+       (spec 4.4 table), ConfigurationManagerAttributes and the bool-as-button rules. Never packaged. -->
+  <PropertyGroup>
+    <AssemblyName>_MMLegacyProbe</AssemblyName>
+    <RootNamespace>MMLegacyProbe</RootNamespace>
+    <Version>1.0.0</Version>
+    <AoQMMRefs>Game</AoQMMRefs>
+  </PropertyGroup>
+</Project>

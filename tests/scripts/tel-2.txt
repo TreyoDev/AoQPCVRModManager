@@ -1,0 +1,33 @@
+# mm-telemetry boot 2 (C, fixture "stats", ShareAnonymousUsageStats=false in the cfg; B + A 1.1.0 applied at start)
+-call AoQModManager.TestHooks Telemetry
+-call AoQModManager.TestHooks Inventory
+-call AoQModManager.TestHooks DumpPage settings
+-set AoQModManager.Registry.RegistrySubsystem.Sources.Value "http://127.0.0.1:18702/registry.json"
+-call AoQModManager.TestHooks CheckNow
+!sleep 5
+-click ModManagerButton
+!sleep 2
+-ui MM_Confirm
+-call AoQModManager.TestHooks Telemetry
+-call AoQModManager.TestHooks Page Updates
+-set AoQModManager.Registry.RegistrySubsystem.Channel.Value Beta
+!sleep 1
+-call AoQModManager.TestHooks Page Updates
+-click MM_Tab_Updates
+!sleep 2
+!shot tel-beta-updates
+# share off: an update still pings the anonymous counter, nothing else
+-call AoQModManager.TestHooks Update aoq.mmfixture.a
+!sleep 6
+-call AoQModManager.TestHooks LastOp
+-call AoQModManager.TestHooks Telemetry
+!fixture log 40
+# reset the install id, then turn sharing back on: the next check sends (notice was shown in boot 1)
+-set AoQModManager.Registry.Telemetry.ResetId.Value true
+-set AoQModManager.Registry.Telemetry.Share.Value true
+-call AoQModManager.TestHooks CheckNow
+!sleep 5
+-call AoQModManager.TestHooks Telemetry
+-call AoQModManager.TestHooks TelemetryPayload
+!fixture log 12
+!errors

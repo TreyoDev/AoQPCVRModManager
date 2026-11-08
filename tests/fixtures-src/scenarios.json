@@ -1,0 +1,117 @@
+{
+  "$comment": "Fixture scenarios: tests/fixtures/<scenario>/ is generated from scenarios/<src> by gen-fixtures.mjs. The second registry of a scenario is <name>=registry2.",
+  "scenarios": [
+    {
+      "scenario": "basic",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "basic.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "two-sources",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "two-sources.src.json"
+        },
+        {
+          "name": "registry2",
+          "src": "two-sources-2.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "downgrade",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "downgrade.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "badhash",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "badhash.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "truncate",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "truncate.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "patcher",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "patcher.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "incompatible",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "incompatible.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "broken-manager",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "broken-manager.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "schema-too-new",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "schema-too-new.src.json",
+          "validate": false
+        },
+        {
+          "name": "registry2",
+          "src": "schema-too-new-2.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "zip",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "zip.src.json"
+        }
+      ]
+    },
+    {
+      "scenario": "stats",
+      "registries": [
+        {
+          "name": "registry",
+          "src": "stats.src.json"
+        },
+        {
+          "name": "registry2",
+          "src": "stats-2.src.json"
+        }
+      ]
+    }
+  ]
+}

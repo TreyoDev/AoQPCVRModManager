@@ -1,0 +1,163 @@
+# WP2 part 3: 100 scroll steps
+-call AoQModManager.TestHooks Hover "MM_PagePrev"
+-call AoQModManager.TestHooks Reveal "MM_Row 1"
+-call AoQModManager.TestHooks Mem
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 -1 RTouch 15
+!sleep 0.6
+-click MM_PageNext
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-ovraxis PrimaryThumbstick 0 1 RTouch 15
+!sleep 0.6
+-click MM_PagePrev
+-call AoQModManager.TestHooks ScrollState
+-call AoQModManager.TestHooks Mem
+!sleep 2
+-call AoQModManager.TestHooks Mem
+-click MM_Close
+!sleep 1
+-call AoQModManager.TestHooks State
+!status
+!errors

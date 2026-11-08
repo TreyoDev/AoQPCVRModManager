@@ -3,3 +3,7 @@ bin/
 obj/
 build.bat
 build.ps1
+.buildlogs/
+dist/
+gameref
+AoQGameDir.local.props

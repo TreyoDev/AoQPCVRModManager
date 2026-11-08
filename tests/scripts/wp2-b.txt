@@ -1,0 +1,33 @@
+# WP2 headless run A part 2: 500-row page, virtualized scrolling, stick only over the panel, pager, memory
+-click ModManagerButton
+!sleep 1
+-click MM_Menu_aoq_modManager_probe
+!sleep 0.5
+-click MM_Tab_Rows
+!sleep 1
+-call AoQModManager.TestHooks ScrollState
+-call AoQModManager.TestHooks DumpRows 10
+!shot wp2-rows
+-call AoQModManager.TestHooks Hover "MM_Row 1"
+-ovraxis PrimaryThumbstick 0 -1 RTouch 20
+!sleep 1.5
+-call AoQModManager.TestHooks ScrollState
+-call AoQModManager.TestHooks Hover off
+-ovraxis PrimaryThumbstick 0 -1 RTouch 20
+!sleep 1.5
+-call AoQModManager.TestHooks ScrollState
+-click MM_PageNext
+-call AoQModManager.TestHooks ScrollState
+-click MM_PagePrev
+-call AoQModManager.TestHooks ScrollState
+-click MM_Description
+!sleep 0.5
+-call AoQModManager.TestHooks DumpRows 3
+-call AoQModManager.TestHooks Reveal "MM_Row 251"
+-click "MM_Row 251"
+-get AoQModManager.TestHooks.RowBools[251]
+-call AoQModManager.TestHooks Reveal "MM_Row 499"
+-call AoQModManager.TestHooks ScrollState
+-call AoQModManager.TestHooks DumpRows 10
+!shot wp2-rows-end
+-call AoQModManager.TestHooks Mem

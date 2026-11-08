@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP4 test probe (never packaged): GUID aaa.* sorts BEFORE aoq.modManager, so it registers before the manager exists
+       (queue + replay path). Compiled with C# 7.3 (the net46 SDK default) to prove the bridge file needs nothing newer. -->
+  <PropertyGroup>
+    <AssemblyName>_MMProbeEarly</AssemblyName>
+    <RootNamespace>_MMProbeEarly</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\Bridge\ModMenuBridge.cs" Link="ModMenuBridge.cs" />
+  </ItemGroup>
+</Project>

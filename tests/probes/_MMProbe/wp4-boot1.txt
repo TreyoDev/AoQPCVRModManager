@@ -1,0 +1,301 @@
+# WP4 boot 1: manager (WP1+WP4 snapshot, test build) + _MMProbe (after manager) + _MMProbeEarly (before manager)
+call AoQModManager.TestHooks Ping
+call AoQModManager.TestHooks Subsystems
+call AoQModManager.TestHooks BridgeStatus
+get _MMProbe.Plugin.Present
+get _MMProbe.Plugin.HostApi
+get _MMProbe.Plugin.AwakePresent
+get _MMProbeEarly.Plugin.AwakePresent
+get _MMProbeEarly.Plugin.StartPresent
+get _MMProbeEarly.Plugin.StartIsOpen
+call AoQModManager.TestHooks BridgeDump mmprobe
+call AoQModManager.TestHooks BridgeDump mmearly
+call AoQModManager.TestHooks BridgeDump mmprobe.dyn
+call AoQModManager.TestHooks BridgePage mmprobe basic
+call AoQModManager.TestHooks BridgePage mmprobe choices
+call AoQModManager.TestHooks BridgePage mmprobe more
+call AoQModManager.TestHooks BridgePage mmprobe lists
+call AoQModManager.TestHooks BridgePage mmprobe gates
+call AoQModManager.TestHooks BridgePage mmprobe errors
+call AoQModManager.TestHooks BridgePage mmearly main
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg toggle"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func toggle"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Click me"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Say hi"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Slow job"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg button"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Inline confirm"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Repeat"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Danger"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg int"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func int"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg float"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func float"
+call AoQModManager.TestHooks BridgeEntry mmprobe "MMP_Sep"
+call AoQModManager.TestHooks BridgeEntry mmprobe "MMP_Spacer"
+call AoQModManager.TestHooks BridgeEntry mmprobe "MMP_Text1"
+call AoQModManager.TestHooks BridgeEntry mmprobe "MMP_Text2"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg enum"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func enum"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg flags"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg choice"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func choice"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg text"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func text"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg list"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg color"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func color"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg vec"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func vec"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Func vec2"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg keycode"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg shortcut"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg key name"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Cfg pad"
+call AoQModManager.TestHooks BridgeEntry mmprobe "ProbeDouble"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Ranged setting"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Fire setting"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Status"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Progress"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Indicator"
+call AoQModManager.TestHooks BridgeEntry mmprobe "File image"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Resource image"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Texture image"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Missing image"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Docs"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Bad link"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Go deeper"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Items"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Scores"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Private one"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Advanced one"
+call AoQModManager.TestHooks BridgeEntry mmprobe "MP only"
+call AoQModManager.TestHooks BridgeEntry mmprobe "SP only"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Read only"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Hidden unless"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Greyed"
+call AoQModManager.TestHooks BridgeEntry mmprobe "MMP_StableName"
+call AoQModManager.TestHooks BridgeEntry mmprobe "No setter status"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Future widget"
+call AoQModManager.TestHooks BridgeEntry mmearly "Early flag"
+call AoQModManager.TestHooks BridgeEntry mmearly "Early click"
+# ---- drive every kind, check the mod's own state
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg toggle" true
+get _MMProbe.Plugin.CfgBool.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func toggle" true
+get _MMProbe.Plugin.FuncBool
+call AoQModManager.TestHooks BridgeRun mmprobe "Click me"
+get _MMProbe.Plugin.Clicks
+call AoQModManager.TestHooks BridgeRun mmprobe "Say hi"
+call AoQModManager.TestHooks BridgeRun mmprobe "Slow job"
+!sleep 1
+get _MMProbe.Plugin.CoDone
+call AoQModManager.TestHooks BridgeRun mmprobe "Cfg button"
+get _MMProbe.Plugin.CfgButtonFires
+get _MMProbe.Plugin.CfgButton.Value
+call AoQModManager.TestHooks BridgeRun mmprobe Repeat
+get _MMProbe.Plugin.Repeats
+call AoQModManager.TestHooks BridgeRun mmprobe Danger
+get _MMProbe.Plugin.Dangers
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg int" 7
+get _MMProbe.Plugin.CfgInt.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg int" 99
+get _MMProbe.Plugin.CfgInt.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func int" 5
+call AoQModManager.TestHooks BridgeSet mmprobe "Func int" 0
+get _MMProbe.Plugin.FuncInt
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg float" 3.5
+get _MMProbe.Plugin.CfgFloat.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func float" 12.25
+get _MMProbe.Plugin.FuncFloat
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg enum" 2
+get _MMProbe.Plugin.CfgMode.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func enum" 0
+get _MMProbe.Plugin.FuncMode
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg flags" "Head|Legs"
+get _MMProbe.Plugin.CfgParts.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg choice" 2
+get _MMProbe.Plugin.CfgChoice.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func choice" 1
+get _MMProbe.Plugin.FuncChoice
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg text" ACE
+get _MMProbe.Plugin.CfgText.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func text" "Abc 1"
+get _MMProbe.Plugin.FuncText
+call AoQModManager.TestHooks BridgeValidate mmprobe "Func text" ab
+call AoQModManager.TestHooks BridgeValidate mmprobe "Func text" abcd
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg list" "x;y"
+get _MMProbe.Plugin.CfgList.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg color" "1,0,0,1"
+get _MMProbe.Plugin.CfgColor.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Func color" "0,1,0,0.5"
+get _MMProbe.Plugin.FuncColor
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg vec" "1,2,3"
+get _MMProbe.Plugin.CfgVec.Value
+call AoQModManager.TestHooks BridgeCapture mmprobe "Cfg vec"
+call AoQModManager.TestHooks BridgeSet mmprobe "Func vec" "3,2,1"
+get _MMProbe.Plugin.FuncVec
+call AoQModManager.TestHooks BridgeSet mmprobe "Func vec2" "0.5,0.75"
+get _MMProbe.Plugin.FuncVec2
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg keycode" F11
+get _MMProbe.Plugin.CfgKey.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg shortcut" "H + LeftShift"
+get _MMProbe.Plugin.CfgShortcut.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg key name" F8
+get _MMProbe.Plugin.CfgKeyName.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Cfg pad" "RTouch:Two"
+get _MMProbe.Plugin.CfgPad.Value
+call AoQModManager.TestHooks BridgeSet mmprobe ProbeDouble 0.75
+get _MMProbe.Plugin.CfgDouble.Value
+call AoQModManager.TestHooks BridgeSet mmprobe "Ranged setting" 8
+get _MMProbe.Plugin.CfgRanged.Value
+call AoQModManager.TestHooks BridgeRun mmprobe "Fire setting"
+get _MMProbe.Plugin.FireFires
+call AoQModManager.TestHooks BridgeListAct mmprobe Items 0 Pick
+get _MMProbe.Plugin.LastList
+call AoQModManager.TestHooks BridgeListAct mmprobe Items 0 "Only B"
+call AoQModManager.TestHooks BridgeListAct mmprobe Items 1 "Only B"
+get _MMProbe.Plugin.LastList
+call AoQModManager.TestHooks BridgeListAct mmprobe Scores 0 Bump
+get _MMProbe.Plugin.TableActs
+call AoQModManager.TestHooks BridgeEntry mmprobe Scores
+call AoQModManager.TestHooks BridgeSet mmprobe MMP_StableName true
+get _MMProbe.Plugin.Changed
+call AoQModManager.TestHooks BridgeRun mmprobe Greyed
+set _MMProbe.Plugin.Allow true
+call AoQModManager.TestHooks BridgeRun mmprobe Greyed
+call AoQModManager.TestHooks BridgeRun mmprobe "MP only"
+call AoQModManager.TestHooks BridgeRun mmprobe "SP only"
+call AoQModManager.TestHooks BridgeSet mmprobe "Read only" true
+set _MMProbe.Plugin.ShowHidden true
+call AoQModManager.TestHooks BridgeEntry mmprobe "Hidden unless"
+call AoQModManager.TestHooks BridgeRun mmearly "Early click"
+get _MMProbeEarly.Plugin.Clicks
+call AoQModManager.TestHooks BridgeSet mmearly "Early count" 4
+get _MMProbeEarly.Plugin.Count.Value
+# ---- failures: one warning per entry, footer text recorded, no Unity exception
+call AoQModManager.TestHooks BridgeRun mmprobe Throw
+call AoQModManager.TestHooks BridgeRun mmprobe Throw
+call AoQModManager.TestHooks BridgeEntry mmprobe Throw
+get _MMProbe.Plugin.Throws
+call AoQModManager.TestHooks BridgeEntry mmprobe "Bad status"
+call AoQModManager.TestHooks BridgeEntry mmprobe "Bad status"
+call AoQModManager.TestHooks BridgeSet mmprobe "Bad setter" true
+call AoQModManager.TestHooks BridgeRun mmprobe "Bad coroutine"
+!sleep 1
+call AoQModManager.TestHooks BridgeEntry mmprobe "Bad coroutine"
+# ---- live modifiers and late entries
+call _MMProbe.Plugin LateTip
+!sleep 1.5
+call AoQModManager.TestHooks BridgeEntry mmprobe "Late target"
+call _MMProbe.Plugin LateEntry
+!sleep 1
+call AoQModManager.TestHooks BridgePage mmprobe late
+# ---- dynamic pages
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call AoQModManager.TestHooks BridgeRun mmprobe.dyn "p1/Dyn click"
+get _MMProbe.Plugin.DynClicks
+call AoQModManager.TestHooks BridgeEntry mmprobe.dyn "p1/Dyn click"
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+set _MMProbe.Plugin.ThrowInBuild true
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+set _MMProbe.Plugin.ThrowInBuild false
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call _MMProbe.Plugin Bump
+call AoQModManager.TestHooks BridgeRebuild mmprobe.dyn
+call AoQModManager.TestHooks BridgeStatus
+# ---- controls and queries without a panel host (WP2 not in this build)
+call _MMProbe.Plugin OpenMenu
+call _MMProbe.Plugin CloseMenu
+call _MMProbe.Plugin DoToast
+call _MMProbe.Plugin DoRefresh
+get _MMProbe.Plugin.MenuOpen
+get _MMProbe.Plugin.OpenId
+# ---- auto config hints
+call AoQModManager.TestHooks BridgeHint zz.aoqmm.probe Misc Fire
+call AoQModManager.TestHooks BridgeHint zz.aoqmm.probe Settings ProbeHidden
+call AoQModManager.TestHooks BridgeHint zz.aoqmm.probe Actions ProbeButton
+call AoQModManager.TestHooks BridgeHint zz.aoqmm.probe Settings ProbeRanged
+!status
+!errors
