@@ -13,7 +13,7 @@ namespace AoQModManager.Registry
     {
         internal override string Name => "Registry";
 
-        internal const string DefaultSource = "https://mods.treyo.dev/registry.json";
+        internal const string DefaultSource = "https://aoqmods.treyo.dev/registry.json";
 
         internal static ConfigEntry<string> Sources;
         internal static ConfigEntry<bool> CheckOnBoot;

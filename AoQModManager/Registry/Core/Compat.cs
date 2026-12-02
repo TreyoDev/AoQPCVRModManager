@@ -82,6 +82,28 @@ namespace AoQModManager.Registry
             return null;
         }
 
+        /// The version an installed plugin file really is, told by its SHA-256 instead of the version number the DLL
+        /// declares (authors forget to bump it: a "1.1.0" release whose DLL still says 1.0.0 would be offered as an
+        /// update forever). First the install record (the file is still the one this manager installed), then any
+        /// release of the list whose plugin file has the same hash (a manual install of a listed file). Null when the
+        /// hash is unknown: the caller falls back to the declared version. Zip artifacts cannot be matched (the list
+        /// only has the zip's hash); those are covered by the install record.
+        internal static string VersionByHash(string fileSha256, InstallRecord rec, RegMod mod)
+        {
+            if (string.IsNullOrEmpty(fileSha256)) return null;
+            if (rec != null && !string.IsNullOrEmpty(rec.Version))
+                foreach (var f in rec.Files) if (f != null && Hash.HexEquals(f.Sha256, fileSha256)) return rec.Version;
+            if (mod != null)
+                foreach (var r in mod.Releases)    // newest first
+                {
+                    var p = r.For(Platform);
+                    if (p == null) continue;
+                    foreach (var a in p.Artifacts)
+                        if (!a.IsZip && (a.Kind == ArtifactKinds.Plugin || a.Kind == ArtifactKinds.Manager) && Hash.HexEquals(a.Sha256, fileSha256)) return r.Version;
+                }
+            return null;
+        }
+
         internal static RegRelease Find(RegMod m, string version)
         {
             if (m == null || version == null) return null;

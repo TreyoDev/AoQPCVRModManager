@@ -1,13 +1,56 @@
-# mods.treyo.dev: the AoQ Mod Manager registry
+# aoqmods.treyo.dev: the AoQ mod list and Mod Manager registry
 
-The registry is a set of static JSON files that the in-game Mod Manager v2 downloads over HTTPS:
+One Worker at `https://aoqmods.treyo.dev` for PC VR and Quest:
 
-| file | content |
+| path | content |
 |---|---|
-| `public/registry.json` | every mod, every platform (the default source `https://mods.treyo.dev/registry.json`) |
-| `public/registry-pcvr.json` | PCVR releases only |
-| `public/registry-quest.json` | Quest releases only (for a future Quest client) |
-| `public/img/*` | icons and screenshots referenced by the registry (optional) |
+| `/` | the public mod list page: search, platform and tag filters, manual downloads (`public/index.html`, `public/assets/`) |
+| `/registry.json` | every mod, every platform (the Mod Manager's default source) |
+| `/registry-pcvr.json`, `/registry-quest.json` | one platform each |
+| `/admin/` | the owner's panel; its API (`/admin/api/*`) needs the `ADMIN_TOKEN` (below) |
+| `/dl/...`, `/telemetry`, `/stats`, `/stats/view`, `/health` | download counter, usage stats, health |
+
+The list lives in the D1 database and is edited only in the panel. Only **listed** mods and their **approved**
+releases are served. `public/registry*.json` (made by `npm run fill` from `registry.src.json`) are only served while
+the D1 list was never set up, and on a static homelab copy.
+
+## The admin panel
+
+`https://aoqmods.treyo.dev/admin/`. Adding a mod or a version:
+
+1. **Add a mod** (id = its BepInEx GUID). It starts hidden.
+2. **New version**: give the GitHub repo and release (latest, prerelease or `tag:v1.2.3`), press *Load from GitHub*,
+   then *Download and hash every file*. The Worker downloads each file and records its SHA-256 and size. *New version
+   (same layout as X)* keeps the previous release's files and settings and matches the new files by name.
+   Quest files go under the *Quest* platform of the same release (kinds `quest-mod`, `quest-modloader`).
+3. **Save as draft**. Drafts are never served.
+4. Review the code, then **Approve**. Editing an approved release turns it back into a draft.
+
+Every change is checked with the registry validator before it is saved, and written to the change log. `#mod/<id>` and `#mod/<id>/review/<version>` in the URL open a mod or a review directly.
+
+### The admin token
+
+Same as the leaderboard server: the panel signs in with the Worker's `ADMIN_TOKEN` secret.
+
+```bash
+ADMIN_TOKEN=$(openssl rand -hex 32); echo "$ADMIN_TOKEN"   # save it in a password manager
+printf %s "$ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN
+```
+
+The token stays in your browser (session only, or kept if you tick *Remember on this device*) and is sent only to
+this server's `/admin/api/*` routes as `Authorization: Bearer <token>`. The panel page itself is public, but does
+nothing without the token. Without the secret (or with one shorter than 16 characters) the API is closed for everyone.
+To change the token, run the two lines again; old sign-ins stop working at once.
+
+The same API works from the shell:
+
+```bash
+T="Authorization: Bearer $ADMIN_TOKEN"
+curl -s -H "$T" https://aoqmods.treyo.dev/admin/api/state | jq '.mods[].id'
+```
+
+Local panel work: `.dev.vars` with `ADMIN_TOKEN=local-admin-token`, `npm run migrate:local`, `npm run dev`, then
+`http://localhost:8787/admin/`.
 
 The schema is `docs/REGISTRY.md` in this repo. Clients ignore unknown fields. Every artifact carries a SHA-256
 that the client checks after downloading and again before installing; there is no signing, so whoever controls a
@@ -25,7 +68,7 @@ The Worker also keeps two kinds of stats in a D1 database (details and the exact
 Nothing in this folder deploys or uploads anything on its own. The test suite and the fill/validate scripts only
 read files and, for `fill`, call the GitHub API.
 
-## Editing the registry
+## Static registry files (homelab copies; not used by the deployed Worker once the panel is set up)
 
 1. Edit `registry.src.json`. It uses the registry schema, plus a template form for GitHub releases:
    ```json
@@ -77,19 +120,19 @@ npx wrangler d1 create aoq-mods
 npm run migrate:remote      # creates the tables (migrations/); run again after adding a migration
 # once: the token for /stats (any long random string, e.g. `openssl rand -hex 24`)
 npx wrangler secret put STATS_TOKEN
-npx wrangler deploy         # Worker "aoq-mods" on the custom domain mods.treyo.dev (treyo.dev must be on the account)
-curl -s https://mods.treyo.dev/health     # {"ok":true,"updated":"...","mods":N}
+npx wrangler deploy         # Worker "aoq-mods" on the custom domain aoqmods.treyo.dev (treyo.dev must be on the account)
+curl -s https://aoqmods.treyo.dev/health     # {"ok":true,"updated":"...","mods":N}
 ```
 
 Checklist, in order: (1) `wrangler d1 create aoq-mods` and paste the printed `database_id` over the
 `00000000-...` placeholder in `wrangler.toml`; (2) `npm run migrate:remote`; (3) `wrangler secret put STATS_TOKEN`;
 (4) `npm run fill && npm run validate` so `public/registry*.json` are current; (5) `wrangler deploy`; (6) the
-`/health` curl above and one `curl -sI https://mods.treyo.dev/dl/<id>/<version>` (expect a 302 to the listed URL).
+`/health` curl above and one `curl -sI https://aoqmods.treyo.dev/dl/<id>/<version>` (expect a 302 to the listed URL).
 
 ### Viewing the stats
 
-Open `https://mods.treyo.dev/stats/view` and enter the token (or `curl -H "Authorization: Bearer <token>"
-https://mods.treyo.dev/stats`). It shows aggregates only (install ids never leave the database): downloads in total and
+Open `https://aoqmods.treyo.dev/stats/view` and enter the token (or `curl -H "Authorization: Bearer <token>"
+https://aoqmods.treyo.dev/stats`). It shows aggregates only (install ids never leave the database): downloads in total and
 in the last 30 days, per mod and per version (from `/dl`, counted whether or not the player shares usage stats), active installs today / 7 days /
 30 days and per day, and breakdowns by manager version, update channel, game build, headset, runtime, OS and BepInEx
 version, plus which listed mods are installed (installs seen in the last 30 days). Without the D1 binding the Worker still serves the registry and the `/dl` redirects,

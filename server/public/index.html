@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attack on Quest mods</title>
+<meta name="description" content="Mods for Attack on Quest on PC VR and Quest: search, filter and download.">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Attack on Quest mods</h1>
+    <p class="lead">Reviewed mods for PC VR and Quest. Install them in-game with the AoQ Mod Manager, or download the files here.</p>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search mods…" aria-label="Search mods" autocomplete="off">
+      <div class="seg" role="group" aria-label="Platform">
+        <button data-plat="" class="on">All</button>
+        <button data-plat="pcvr">PC VR</button>
+        <button data-plat="quest">Quest</button>
+      </div>
+      <select id="sort" aria-label="Sort">
+        <option value="name">Name A–Z</option>
+        <option value="new">Recently updated</option>
+      </select>
+      <label class="check"><input id="beta" type="checkbox"> Show beta versions</label>
+    </div>
+    <div id="tags" class="tags" aria-label="Tags"></div>
+  </div>
+</header>
+<main class="wrap">
+  <p id="count" class="muted" aria-live="polite">Loading the list…</p>
+  <div id="list" class="grid"></div>
+</main>
+<dialog id="detail" aria-labelledby="d-title"></dialog>
+<footer class="wrap muted">
+  <p>Every download is checked against the SHA-256 shown next to it. The list for the Mod Manager is
+  <a href="/registry.json">registry.json</a>.</p>
+</footer>
+<script src="/assets/site.js"></script>
+</body>
+</html>

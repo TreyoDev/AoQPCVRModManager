@@ -1,36 +1,85 @@
-# AoQ Mod Manager 2
+# AoQ Mod Manager
 
-An in-game mod manager for **Attack on Quest** (PCVR, BepInEx 5). Version 2 replaces the 1.x menu.
+An in-game mod manager for **Attack on Quest** (PCVR) built with BepInEx 5. Version 2 is a full rewrite that adds an in-game mod browser, one-click installs and automatic updates.
 
 ## Features
 
-- **Mods**: every installed mod with a settings page built from its BepInEx config (toggles, sliders, steppers,
-  dropdowns, text with an on-screen keyboard, colours, vectors, key binds; `*Now` / "Button:" bools become buttons).
-  Mods that use the menu API (`ModMenuBridge.cs`) get their own tab with pages, lists, actions and images.
-- **Updates / Browse**: mods from registries (default `https://mods.treyo.dev/registry.json`, more can be added).
-  Downloads are https only and checked against their SHA-256; updates are staged and applied by a small preloader
-  the next time the game starts, with automatic rollback when an update does not load. "Restart now" relaunches
-  the game (through Steam when it was started from Steam).
-- **Manage**: enable / disable mods (applied at the next start), roll back the last update.
-- **Settings**: panel size, haptics, thumbstick scrolling, desktop key (F5), registry sources and update checks.
-- The leaderboard board closes while the menu is open; a "MODDED" tag can be shown on the main menu.
+- **In-game mod menu** accessible from the main menu via a "Mods" button (or `F5` on the desktop) — no desktop required
+- **Browse** — install mods from the [AoQ mod list](https://aoqmods.treyo.dev) without leaving the game
+  - Every mod on the default list has had its code reviewed before it was added
+  - Dependencies are installed along with the mod
+  - Downloads are HTTPS only and checked against their SHA-256
+- **Updates** — see which of your mods are out of date and update one or all of them
+  - Changes are applied the next time the game starts; "Restart now" relaunches the game for you
+  - An update that fails to load is rolled back automatically
+  - The mod manager updates itself the same way
+- **Mods** — every installed mod gets a settings page built from its BepInEx config:
+  - Toggles, sliders, numeric steppers and dropdowns
+  - On-screen keyboard for `string` values
+  - Colours, vectors and key binds
+  - Config descriptions shown in-menu
+- **Manage** — enable and disable mods (applied after restarting the game) and roll back the last update
+  - AoQ Mod Manager itself cannot be disabled
+- **Custom mod menus** — mods can add their own tab with pages, lists, buttons and images through a single source file (see [For Mod Developers](#for-mod-developers))
+- **Modded indicator** — optionally appends a "MODDED (N mods)" tag to the version text on the main menu
+- **Close Game** button in the mod menu
 
-Screenshots: `docs/screenshots/`.
+## Requirements
 
-## Install
+- [BepInEx 5.4.x](https://github.com/BepInEx/BepInEx/releases) installed for Attack on Quest (PCVR)
 
-Extract `AoQModManager-<version>.zip` into the game folder (the folder with `AttackOnQuest.exe`). It contains:
-```
-BepInEx/plugins/AoQModManager/AoQModManager.dll
-BepInEx/patchers/AoQModManager/AoQModManager.Preloader.dll
-BepInEx/AoQModManager/bin/AoQModManager.Updater.dll
-```
-Delete the old 1.x `BepInEx/plugins/AoQModManager.dll` if it is still there (2.x also moves it aside on its first start).
-Open the menu with the **Mods** button in the game menu, or F5 on the desktop.
+## Installation
 
-## For mod developers
+1. Download the latest `AoQModManager-<version>.zip` from the [Releases](https://github.com/Treyo1928/AoQPCVRModManager/releases) page
+2. Extract it into your game folder (the folder with `AttackOnQuest.exe`). It adds three files:
+   ```
+   AttackOnQuest/BepInEx/plugins/AoQModManager/AoQModManager.dll
+   AttackOnQuest/BepInEx/patchers/AoQModManager/AoQModManager.Preloader.dll
+   AttackOnQuest/BepInEx/AoQModManager/bin/AoQModManager.Updater.dll
+   ```
+3. Launch the game — a "Mods" button will appear in the main menu
 
-- Nothing to do for a settings page: use `Config.Bind()`.
-- For a custom menu, copy `Bridge/ModMenuBridge.cs` into your mod (no assembly reference needed): `docs/API.md`.
-- Registry format and hosting: `docs/REGISTRY.md`, server code in `server/`.
-- Building and testing the manager itself: `docs/README.md`.
+### Upgrading from 1.x
+
+Version 1 can't update itself, so 2.0 has to be installed by hand once using the steps above. The old `BepInEx/plugins/AoQModManager.dll` is moved to `BepInEx/AoQModManager/backup/` on the first start. Every version after 2.0 shows up in the **Updates** tab.
+
+## Configuration
+
+A config file is created at `BepInEx/config/aoq.modManager.cfg` on first launch. Everything here can also be changed in-game under **Mods > Settings**.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `Display > ShowModdedText` | `true` | Show "MODDED" indicator on the main menu version text |
+| `Display > ShowAllMods` | `false` | Show mods with no configurable settings in the list (greyed out) |
+| `Display > DesktopKey` | `F5` | Keyboard key that opens the menu without a headset |
+| `Display > PanelScale` | `1` | Size of the menu panel |
+| `Display > Haptics` | `true` | Controller vibration when hovering and clicking |
+| `Display > ThumbstickScroll` | `true` | Scroll long pages with the thumbstick |
+| `Updates > Sources` | `https://aoqmods.treyo.dev/registry.json` | Mod lists to browse and update from. The first one has the highest priority. |
+| `Updates > Channel` | `Stable` | Set to `Beta` to also be offered beta versions |
+| `Updates > CheckOnBoot` | `true` | Check for updates when the game starts |
+| `Updates > CheckOnMenuOpen` | `true` | Check for updates when the menu is opened |
+| `Updates > UpdateDisabledMods` | `false` | Also update mods that are currently disabled |
+| `Updates > OfferRestart` | `true` | Ask to restart the game after an install or update |
+| `Management > DisabledPluginsFolder` | `disabledPlugins` | Folder name (relative to BepInEx root) where disabled mods are stored. Renaming this migrates existing disabled mods automatically. |
+| `Privacy > ShareAnonymousUsageStats` | `true` | Share anonymous usage stats (see below) |
+
+## Privacy
+
+The mod manager shares a small amount of anonymous usage stats with the mod list server so I can see what's actually being used: a random install ID, the mod manager version, game build, headset model, OS, BepInEx version and which listed mods are installed. You're told about this the first time you open the menu and can turn it off there or under **Settings > Privacy**, where you can also reset the install ID. Downloads through the mod list are counted per mod with no install ID attached. The exact payload is documented in [docs/TELEMETRY.md](docs/TELEMETRY.md).
+
+## For Mod Developers
+
+AoQ Mod Manager automatically discovers and displays the entries from your mod's BepInEx `Config`. No extra work needed — just use standard `Config.Bind()` calls and your settings will appear in the menu.
+
+The description string you pass to `Config.Bind()` is shown in the menu below the config name.
+
+If you want your own menu tab, copy [`Bridge/ModMenuBridge.cs`](Bridge/ModMenuBridge.cs) into your mod. It needs no reference to `AoQModManager.dll` and does nothing if the mod manager isn't installed. The API is documented in [docs/API.md](docs/API.md).
+
+### Getting your mod on the list
+
+The list at [aoqmods.treyo.dev](https://aoqmods.treyo.dev) is curated by hand. Publish your mod's source and a GitHub release, then ask in the modding Discord. Each new version is reviewed before it's offered as an update. You can also host your own list; the format is in [docs/REGISTRY.md](docs/REGISTRY.md) and the server code is in [`server/`](server/).
+
+## Building from Source
+
+Requires .NET Framework 4.6 and BepInEx 5 references. `./build.sh` builds every project with mono `msbuild` and `./package.sh` produces the release zip. See [docs/README.md](docs/README.md) for the details and the test setup.

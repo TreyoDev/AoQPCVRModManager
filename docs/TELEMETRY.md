@@ -4,7 +4,7 @@ What the Mod Manager sends, when, where to, and what the server keeps. Code: `Ao
 (client), `server/src/downloads.js`, `server/src/telemetry.js`, `server/src/stats.js`, `server/migrations/` (server).
 
 Both only go to a registry whose list has a `services` block (`docs/REGISTRY.md`, "Services") pointing at its own
-host. The default registry, `https://mods.treyo.dev/registry.json`, has one. A self-hosted static copy of a list has
+host. The default registry, `https://aoqmods.treyo.dev/registry.json`, has one. A self-hosted static copy of a list has
 none, or one whose paths answer 404: then nothing is counted or collected, and everything else works the same.
 
 ## 1. Download counter (always on, anonymous)
@@ -12,7 +12,7 @@ none, or one whose paths answer 404: then nothing is counted or collected, and e
 Before the manager downloads a mod (install, update, or a dependency installed along with it) it sends one request:
 
 ```
-GET https://mods.treyo.dev/dl/<mod id>/<version>/pcvr/<artifact index>?r=install|update|dependency
+GET https://aoqmods.treyo.dev/dl/<mod id>/<version>/pcvr/<artifact index>?r=install|update|dependency
 ```
 
 That is all it contains: which mod and version, and why. No install ID, no cookies, no other headers than the
@@ -83,9 +83,9 @@ file paths, hardware IDs, other mods' names, settings, logs.
 
 ## 4. Looking at the numbers
 
-`GET https://mods.treyo.dev/stats` with `Authorization: Bearer <STATS_TOKEN>` (or `?token=<STATS_TOKEN>`) returns JSON:
+`GET https://aoqmods.treyo.dev/stats` with `Authorization: Bearer <STATS_TOKEN>` (or `?token=<STATS_TOKEN>`) returns JSON:
 downloads (total, last 30 days, per mod and version, per day, per reason, per platform) and usage (installs ever,
 active today / 7 / 30 days, new per day, and for installs seen in the last 30 days: per channel, Mod Manager version,
 game build, game hash, headset, runtime, OS, BepInEx version, and installed registry mods with versions).
-`https://mods.treyo.dev/stats/view` is a small page that asks for the token and shows the same as tables. Install IDs
+`https://aoqmods.treyo.dev/stats/view` is a small page that asks for the token and shows the same as tables. Install IDs
 never leave the database. Without the `STATS_TOKEN` secret both routes are 404. Setup: `server/README.md`.

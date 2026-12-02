@@ -26,7 +26,7 @@ function assets() {
 }
 const IID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const mkEnv = (extra = {}) => { resetHealthCache(); return { ASSETS: assets(), DB: fakeD1(), STATS_TOKEN: "s3cret-token", ...extra }; };
-const req = (path, init) => new Request("https://mods.treyo.dev" + path, init);
+const req = (path, init) => new Request("https://aoqmods.treyo.dev" + path, init);
 const post = (body, headers = {}) => req("/telemetry", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const report = (over = {}) => ({
   schema: 1, installId: IID, manager: "2.0.0", channel: "stable", bepinex: "5.4.21",

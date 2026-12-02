@@ -1,7 +1,7 @@
-# AoQ Mod Manager v2: status (2026-11-08)
+# AoQ Mod Manager v2: status (2026-12-02)
 
-Branch `v2`, nothing committed. Release package: `dist/AoQModManager-2.0.0.zip` (+ `.sha256`). Test logs:
-`tests/WP1-TESTS.md` ... `tests/WP8-TESTS.md` and `tests/CHROME-TESTS.md`. Screenshots: `docs/screenshots/`.
+Branch `v2`. Release package: `dist/AoQModManager-2.0.0.zip` (+ `.sha256`). Test logs:
+`tests/WP1-TESTS.md` ... `tests/WP8-TESTS.md` and `tests/CHROME-TESTS.md`.
 
 ## What works (tested headless on public 0.5.0 and dev 0.5.0h)
 
@@ -34,7 +34,6 @@ Branch `v2`, nothing committed. Release package: `dist/AoQModManager-2.0.0.zip` 
   button closing a popup on the dev 0.5.0h rig.
 - Built but not exercised: refusal of a `manager` artifact from another mod id, a bridge with API version > 1, the
   throttle for a DynamicPages callback that throws, the 8 MB image cap, the restart-prompt dedupe.
-- The real registry server: `wrangler dev`/Cloudflare behaviour, a real GitHub API fill.
 
 ## What you need to test by hand (short)
 
@@ -49,20 +48,20 @@ Branch `v2`, nothing committed. Release package: `dist/AoQModManager-2.0.0.zip` 
    Settings > Privacy > *Share anonymous usage stats*. Stats only arrive once the server is deployed
    (`server/README.md`).
 
-## Setting up the registry server
+## The registry server
 
-- Format, rules and the client's behaviour: `docs/REGISTRY.md`.
-- Server code and how to run it: `server/README.md`. Edit `server/registry.src.json`, fill it from GitHub releases
-  with `server/scripts/fill-registry.mjs`, validate with `server/scripts/validate-registry.mjs`, then deploy by hand with
-  `npx wrangler deploy` (Worker on `mods.treyo.dev`); `curl https://mods.treyo.dev/health` checks it. Any static
-  HTTPS host works too (see "Homelab mirror"); http is refused by the Mod Manager.
-- The default source is `https://mods.treyo.dev/registry.json`; until it is deployed the Updates page shows the
-  source as offline. Users can add sources in Mods > Settings (`Updates.Sources`, first = highest priority).
+- Live at `https://aoqmods.treyo.dev` (Cloudflare Worker + D1): the public mod list page, `/registry.json` (PC VR and
+  Quest), the download counter and usage stats. The list is edited in the panel at `/admin/` (signs in with the
+  Worker's `ADMIN_TOKEN`); a mod is only served once it is listed and its release approved. See `server/README.md`.
+- Format, rules and the client's behaviour: `docs/REGISTRY.md`. Any static HTTPS host works too (see "Homelab
+  mirror"); http is refused by the Mod Manager.
 - The manager's own registry entry needs only `AoQModManager.dll` (kind `manager`): the preloader and the updater
   core are embedded in it and installed by the manager itself.
-- Nothing was deployed or uploaded.
+- Tested headless with the release build against the live server (2026-11-15): Browse, installing three mods from
+  their GitHub releases, an update, the manager's self-update 2.0.0 -> 2.0.1, and the installed version told by the
+  file's SHA-256 (a DLL that declares an older version than its release is not offered again).
 
-## Changes made in the integration pass (uncommitted)
+## Changes made in the integration pass
 
 - Review fixes: shared-folder updates/uninstalls, manager-artifact guard, hotkeys while
   a popup is open, core replaced only after boot-ok, state saved after an automatic rollback, `.old-<txid>` cleanup,

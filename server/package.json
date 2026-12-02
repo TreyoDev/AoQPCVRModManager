@@ -2,7 +2,7 @@
   "name": "aoq-mods-registry",
   "version": "1.0.0",
   "private": true,
-  "description": "Registry Worker (+ D1 download counter and opt-out usage stats) and tooling for AoQ Mod Manager v2 (mods.treyo.dev)",
+  "description": "Registry Worker (+ D1 download counter and opt-out usage stats) and tooling for AoQ Mod Manager v2 (aoqmods.treyo.dev)",
   "author": "Treyo",
   "type": "module",
   "engines": {

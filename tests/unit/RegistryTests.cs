@@ -132,11 +132,34 @@ namespace MMUnit
             Assert.Equal("1.0.0", Compat.Pick(m, "pcvr-dev-0.5.0h", false, false).Version, "incompatible allowed");
         }
 
+        [Test] static void InstalledVersionByHash()
+        {
+            // 1.1.0's DLL still declares 1.0.0: the hash says which release the file is
+            var m = Reg.Parse(Reg.Doc("a", Reg.Mod("x.mod",
+                Reg.Rel("1.0.0", art: Reg.Art("https://x.example/1.0.0/Mod.dll", Reg.ShaA)),
+                Reg.Rel("1.1.0", art: Reg.Art("https://x.example/1.1.0/Mod.dll", Reg.ShaB))))).Mods[0];
+            Assert.Equal("1.1.0", Compat.VersionByHash(Reg.ShaB, null, m), "listed file, manual install");
+            Assert.Equal("1.0.0", Compat.VersionByHash(Reg.ShaA.ToUpperInvariant(), null, m), "hex case");
+            string other = new string('3', 64);
+            Assert.Null(Compat.VersionByHash(other, null, m), "unknown file: declared version is used");
+            Assert.Null(Compat.VersionByHash(null, null, m));
+            Assert.Null(Compat.VersionByHash(Reg.ShaA, null, null));
+            // the install record wins (zip installs: the list only knows the zip's hash), but only while the file is unchanged
+            var rec = new InstallRecord { Id = "x.mod", Version = "2.0.0" };
+            rec.Files.Add(new FileRecord { Root = "mod:x.mod", Path = "Mod.dll", Sha256 = other });
+            Assert.Equal("2.0.0", Compat.VersionByHash(other, rec, m), "install record");
+            Assert.Equal("1.1.0", Compat.VersionByHash(Reg.ShaB, rec, m), "file replaced by hand with a listed one");
+            Assert.Null(Compat.VersionByHash(new string('4', 64), rec, m), "file replaced by hand with an unknown one");
+            // zip and non-plugin artifacts are never matched against the DLL
+            var z = Reg.Parse(Reg.Doc("a", Reg.Mod("z.mod", Reg.Rel("1.0.0", art: Reg.Art("https://x.example/z.zip", Reg.ShaA).Replace("\"format\":\"file\"", "\"format\":\"zip\""))))).Mods[0];
+            Assert.Null(Compat.VersionByHash(Reg.ShaA, null, z), "zip hash is not a file hash");
+        }
+
         [Test] static void UrlPolicyRules()
         {
             UrlPolicy.AllowLoopbackHttp = false;
-            Assert.Null(UrlPolicy.Check("https://mods.treyo.dev/registry.json"));
-            Assert.True(UrlPolicy.Check("http://mods.treyo.dev/registry.json").Contains("https"));
+            Assert.Null(UrlPolicy.Check("https://aoqmods.treyo.dev/registry.json"));
+            Assert.True(UrlPolicy.Check("http://aoqmods.treyo.dev/registry.json").Contains("https"));
             Assert.NotNull(UrlPolicy.Check("ftp://x.example/a"));
             Assert.NotNull(UrlPolicy.Check("https://user:pw@x.example/a"), "userinfo");
             Assert.NotNull(UrlPolicy.Check("https://1.2.3.4/a"), "ip literal");
@@ -169,24 +192,24 @@ namespace MMUnit
             Assert.Null(d.DownloadTemplate, "no services: no counter");
             Assert.Null(d.TelemetryUrl, "no services: no stats");
 
-            d = Reg.Parse(WithServices(doc, "{\"download\":\"/dl/{id}/{version}/{platform}/{n}?r={reason}\",\"telemetry\":\"/telemetry\"}"), "https://mods.treyo.dev/registry.json");
-            Assert.Equal("https://mods.treyo.dev/dl/{id}/{version}/{platform}/{n}?r={reason}", d.DownloadTemplate);
-            Assert.Equal("https://mods.treyo.dev/telemetry", d.TelemetryUrl);
+            d = Reg.Parse(WithServices(doc, "{\"download\":\"/dl/{id}/{version}/{platform}/{n}?r={reason}\",\"telemetry\":\"/telemetry\"}"), "https://aoqmods.treyo.dev/registry.json");
+            Assert.Equal("https://aoqmods.treyo.dev/dl/{id}/{version}/{platform}/{n}?r={reason}", d.DownloadTemplate);
+            Assert.Equal("https://aoqmods.treyo.dev/telemetry", d.TelemetryUrl);
             Assert.Equal(0, d.Warnings.Count);
 
             // a mirror of that list (other host) and absolute URLs elsewhere: ignored with a warning
-            d = Reg.Parse(WithServices(doc, "{\"download\":\"https://mods.treyo.dev/dl/{id}/{version}\",\"telemetry\":\"https://mods.treyo.dev/telemetry\"}"), "https://homelab.example/registry.json");
+            d = Reg.Parse(WithServices(doc, "{\"download\":\"https://aoqmods.treyo.dev/dl/{id}/{version}\",\"telemetry\":\"https://aoqmods.treyo.dev/telemetry\"}"), "https://homelab.example/registry.json");
             Assert.Null(d.DownloadTemplate, "other host");
             Assert.Null(d.TelemetryUrl, "other host");
             Assert.Equal(2, d.Warnings.Count);
-            d = Reg.Parse(WithServices(doc, "{\"download\":\"https://mods.treyo.dev/dl/{id}/{version}\"}"), "https://mods.treyo.dev/registry.json");
-            Assert.Equal("https://mods.treyo.dev/dl/{id}/{version}", d.DownloadTemplate, "absolute, same host");
+            d = Reg.Parse(WithServices(doc, "{\"download\":\"https://aoqmods.treyo.dev/dl/{id}/{version}\"}"), "https://aoqmods.treyo.dev/registry.json");
+            Assert.Equal("https://aoqmods.treyo.dev/dl/{id}/{version}", d.DownloadTemplate, "absolute, same host");
 
-            foreach (var bad in new[] { "{\"telemetry\":\"http://mods.treyo.dev/telemetry\"}", "{\"telemetry\":\"//evil.example/t\"}",
+            foreach (var bad in new[] { "{\"telemetry\":\"http://aoqmods.treyo.dev/telemetry\"}", "{\"telemetry\":\"//evil.example/t\"}",
                                         "{\"download\":\"/dl/{id}\"}", "{\"download\":\"/dl/{id}/{version}/{steamid}\"}", "{\"telemetry\":\"/t/{id}\"}",
-                                        "{\"telemetry\":\"https://mods.treyo.dev:8443/t\"}" })
+                                        "{\"telemetry\":\"https://aoqmods.treyo.dev:8443/t\"}" })
             {
-                d = Reg.Parse(WithServices(doc, bad), "https://mods.treyo.dev/registry.json");
+                d = Reg.Parse(WithServices(doc, bad), "https://aoqmods.treyo.dev/registry.json");
                 Assert.True(d.DownloadTemplate == null && d.TelemetryUrl == null, bad);
                 Assert.Equal(1, d.Warnings.Count, bad);
             }

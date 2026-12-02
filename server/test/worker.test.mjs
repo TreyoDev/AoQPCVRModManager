@@ -20,7 +20,7 @@ function fakeAssets(files) {
 }
 const REG = JSON.stringify({ schema: 1, id: "t", name: "T", updated: "2026-11-07T00:00:00Z", mods: [{ id: "a" }, { id: "b" }] });
 const env = () => ({ ASSETS: fakeAssets({ "/registry.json": REG, "/registry-pcvr.json": REG, "/img/x.png": "PNG" }) });
-const req = (path, init) => new Request("https://mods.treyo.dev" + path, init);
+const req = (path, init) => new Request("https://aoqmods.treyo.dev" + path, init);
 
 test("GET /registry.json gets the registry headers", async () => {
   const res = await worker.fetch(req("/registry.json"), env());
@@ -58,7 +58,7 @@ test("/health reports updated and the mod count", async () => {
   resetHealthCache();
   const res = await worker.fetch(req("/health"), env());
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true, updated: "2026-11-07T00:00:00Z", mods: 2 });
+  assert.deepEqual(await res.json(), { ok: true, updated: "2026-11-07T00:00:00Z", mods: 2, source: "static" });
   assert.equal(res.headers.get("Cache-Control"), "no-store");
   const head = await worker.fetch(req("/health", { method: "HEAD" }), env());
   assert.equal(head.status, 200);

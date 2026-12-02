@@ -28,9 +28,10 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, statSyn
 import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateRegistry, compareSemVer, parseSemVer } from "./validate-registry.mjs";
+import { forPlatform } from "../src/registry.js";
 
 const TOP_ORDER = ["schema", "id", "name", "homepage", "updated", "services", "gameBuilds", "mods"];
-const UA = "aoq-mods-fill-registry/1.0 (+https://mods.treyo.dev)";
+const UA = "aoq-mods-fill-registry/1.0 (+https://aoqmods.treyo.dev)";
 const CHANGELOG_MAX = 4000;
 const ARTIFACT_TEMPLATE_FIELDS = ["file", "route", "asset", "name"];
 
@@ -172,19 +173,8 @@ function fillLocalRelease(ctx, rel, where) {
 }
 
 // ---------- platform split ----------
-export function forPlatform(reg, plat) {
-  const out = clone(reg);
-  if (Array.isArray(out.gameBuilds)) out.gameBuilds = out.gameBuilds.filter((b) => b.platform === plat);
-  out.mods = (out.mods || [])
-    .map((m) => {
-      const releases = (m.releases || [])
-        .filter((r) => isObj(r.platforms) && isObj(r.platforms[plat]))
-        .map((r) => ({ ...r, platforms: { [plat]: r.platforms[plat] } }));
-      return releases.length ? { ...m, releases } : null;
-    })
-    .filter(Boolean);
-  return out;
-}
+// (shared with the Worker, which splits the D1 registry the same way)
+export { forPlatform };
 
 // ---------- main entry ----------
 /**

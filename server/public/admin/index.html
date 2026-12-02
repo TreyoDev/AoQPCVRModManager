@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AoQ mod list: admin</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header>
+  <h1>AoQ mod list</h1>
+  <span id="status" class="muted">loading…</span>
+  <nav>
+    <button id="nav-mods" class="tab">Mods</button>
+    <button id="nav-settings" class="tab">Settings</button>
+    <button id="nav-log" class="tab">Change log</button>
+    <button id="signout" class="tab" hidden>Sign out</button>
+    <a href="/registry.json" target="_blank" rel="noopener">registry.json</a>
+    <a href="/stats/view" target="_blank" rel="noopener">stats</a>
+  </nav>
+</header>
+<div id="notice" hidden></div>
+<section id="signin" hidden>
+  <form id="signin-form" class="card">
+    <h2>Sign in</h2>
+    <p class="muted">Paste the Worker's <code>ADMIN_TOKEN</code>. It stays in this browser and is only sent to this server.</p>
+    <input id="token" type="password" autocomplete="current-password" placeholder="Admin token" required>
+    <label class="check"><input id="remember" type="checkbox"> Remember on this device</label>
+    <button type="submit" class="primary">Sign in</button>
+  </form>
+</section>
+<main id="main" hidden></main>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

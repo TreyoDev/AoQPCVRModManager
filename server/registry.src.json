@@ -5,7 +5,7 @@
   "name": "Treyo's AoQ mods",
   "homepage": "https://github.com/Treyo1928",
   "updated": "2026-11-07T00:00:00Z",
-  "$comment_services": "Server features of mods.treyo.dev (src/downloads.js, src/telemetry.js). Paths are resolved against the list URL; a static mirror without them just answers 404 and the Mod Manager downloads directly. See ../docs/TELEMETRY.md.",
+  "$comment_services": "Server features of aoqmods.treyo.dev (src/downloads.js, src/telemetry.js). Paths are resolved against the list URL; a static mirror without them just answers 404 and the Mod Manager downloads directly. See ../docs/TELEMETRY.md.",
   "services": { "download": "/dl/{id}/{version}/{platform}/{n}?r={reason}", "telemetry": "/telemetry" },
   "gameBuilds": [
     { "id": "pcvr-public-0.5.0", "platform": "pcvr", "label": "Public 0.5.0",

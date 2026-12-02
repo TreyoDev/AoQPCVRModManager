@@ -9,7 +9,7 @@ who hosts a registry. The server side (Cloudflare Worker, `fill-registry.mjs`, v
 
 | key | default | meaning |
 |---|---|---|
-| `Sources` | `https://mods.treyo.dev/registry.json` | registry URLs separated by `;`, the first one has the highest priority |
+| `Sources` | `https://aoqmods.treyo.dev/registry.json` | registry URLs separated by `;`, the first one has the highest priority |
 | `CheckOnBoot` / `CheckOnMenuOpen` | true / true | check 5 s after the game starts / when the menu opens |
 | `MinCheckIntervalMinutes` | 10 | menu-open checks are skipped if the last check is newer |
 | `Channel` | Stable | "Update channel" in Settings: `Beta` also offers beta releases (see Channels) |
@@ -114,6 +114,10 @@ shows "ahead of source" until a newer stable release exists.
 - A mod updates from the source it was installed from (recorded in `state.json`), or from the source you pinned in its
   detail view ("Get updates from ..."), or, for a manually installed mod, from the highest-priority source that lists it.
   Higher versions in other sources are shown as information only.
+- Which version is installed is told by the plugin file's SHA-256, not by the number the DLL declares: first the
+  install record in `state.json` (the file is still the one the manager installed), then any release of the list whose
+  plugin file (`format: file`) has the same hash, which covers manual installs. Only a file with an unknown hash falls
+  back to its declared `BepInPlugin` version. So a release whose DLL forgot to bump its version is not offered again.
 - The newest release of the chosen source that is allowed by the channel, marked for this game build (`games`), and
   whose `requires.manager` / `requires.bepinex` are met. "ahead of source" when your version is newer; Update and Update
   All never downgrade. Versions... installs any listed version (older ones behind a confirm).

@@ -353,6 +353,10 @@ namespace AoQModManager.Registry
                     var offer = Registry.Catalog.Choose(mm, inst.Source, Pin(id));
                     if (offer == null) { Notes[id] = "no longer listed by its source"; continue; }
                     var rel = Compat.Pick(offer.Mod, build, beta, true);
+                    // which version is installed is told by the file's hash when the list (or the install record) knows
+                    // that hash; the number the DLL declares is only the fallback
+                    if (!inst.IsManager && !inst.IsPatcher)
+                        inst.Version = Compat.VersionByHash(Inventory.FileSha(inst), Engine.State.FindByGuid(inst.Guid), offer.Mod) ?? inst.DeclaredVersion ?? inst.Version;
                     SemVer.TryParseLoose(inst.IsManager ? Plugin.PluginVersion : inst.Version, out var iv);
                     foreach (var other in Registry.Catalog.Others(mm, offer))
                     {

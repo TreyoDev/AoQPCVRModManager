@@ -4,16 +4,18 @@ name = "aoq-mods"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
-# Served only at https://mods.treyo.dev (treyo.dev must be a zone on the same Cloudflare account;
+# Served only at https://aoqmods.treyo.dev (treyo.dev must be a zone on the same Cloudflare account;
 # Cloudflare creates the DNS record and certificate on deploy).
-routes = [{ pattern = "mods.treyo.dev", custom_domain = true }]
+routes = [{ pattern = "aoqmods.treyo.dev", custom_domain = true }]
 workers_dev = false
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
-# Unknown paths fall through to the Worker (src/index.js): /health, /dl/..., /telemetry, /stats, 404 / 405.
 not_found_handling = "none"
+# The Worker (src/index.js) sees every request first: /registry*.json comes from D1, and /admin/api needs the
+# ADMIN_TOKEN. Everything else it passes to these static files.
+run_worker_first = true
 
 # Download counter + usage stats (migrations/). Create it once with `npx wrangler d1 create aoq-mods` and put the
 # printed id here, then `npm run migrate:remote`. Without the binding the Worker still serves the registry and the
@@ -21,7 +23,7 @@ not_found_handling = "none"
 [[d1_databases]]
 binding = "DB"
 database_name = "aoq-mods"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "07533f4a-73a6-4d51-ba72-014bf9d059c3"
 migrations_dir = "migrations"
 
 # Daily 03:17 UTC: forget installs not seen for RETENTION_DAYS (download counts are aggregates and stay).
@@ -36,5 +38,9 @@ enabled = false
 RETENTION_DAYS = "400"
 MAX_NEW_INSTALLS_PER_DAY = "5000"   # flood guard for POST /telemetry (known installs always report)
 
-# Secret, set with `npx wrangler secret put STATS_TOKEN` (locally: .dev.vars):
-#   STATS_TOKEN   unlocks GET /stats and /stats/view. Without it both are 404.
+
+# Secrets, set with `npx wrangler secret put <NAME>` (locally: .dev.vars):
+#   ADMIN_TOKEN    bearer token for /admin/api/* (the panel at /admin/ asks for it). Without it the API is closed.
+#   STATS_TOKEN    unlocks GET /stats and /stats/view. Without it both are 404.
+#   GITHUB_TOKEN   optional: a GitHub token without scopes, only to lift the API rate limit of the panel's
+#                  "pick a GitHub release" (60 requests/hour per IP without it, shared with other Workers).

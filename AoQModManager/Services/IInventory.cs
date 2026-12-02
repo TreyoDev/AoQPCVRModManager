@@ -10,7 +10,9 @@ namespace AoQModManager.Services
     {
         internal string Guid;             // BepInPlugin GUID (null for a DLL we couldn't read)
         internal string Name;
-        internal string Version;          // as declared (SemVer.TryParseLoose it)
+        internal string Version;          // the version it is treated as: told by the file's hash when the hash is known
+                                          // (install record or a listed release, Compat.VersionByHash), else as declared
+        internal string DeclaredVersion;  // what the DLL's BepInPlugin attribute says
         internal string Location;         // DLL path
         internal string Folder;           // plugin folder relative to plugins/ (or disabledPlugins/); "" = flat
         internal bool Loaded;             // in Chainloader.PluginInfos this session

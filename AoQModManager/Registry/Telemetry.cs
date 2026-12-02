@@ -38,7 +38,7 @@ namespace AoQModManager.Registry
 
         internal const string ShareDescription =
             "Once per game start, after the update check, send anonymous usage stats to registries that collect them " +
-            "(mods.treyo.dev does): a random install ID, Mod Manager version, update channel, BepInEx version, game build " +
+            "(aoqmods.treyo.dev does): a random install ID, Mod Manager version, update channel, BepInEx version, game build " +
             "(id and Assembly-CSharp hash), headset model, VR runtime (OpenComposite/OpenVR/Oculus), OS (Windows/Proton/Wine) " +
             "and the mods from that registry you have installed (id, version, enabled). Never names, Steam IDs, Photon IDs, " +
             "IP addresses or file paths; the server does not store IP addresses. Off: nothing is sent. Mod downloads are " +
@@ -147,7 +147,7 @@ namespace AoQModManager.Registry
             Action ok = () => { noticeAnswered = true; TrySendPending(); };
             const string title = "Anonymous usage stats";
             string text = "To count how many people use the mod downloader, the Mod Manager sends <b>anonymous usage stats</b> once per " +
-                "game start to registries that collect them (mods.treyo.dev): a random install ID, the Mod Manager version and " +
+                "game start to registries that collect them (aoqmods.treyo.dev): a random install ID, the Mod Manager version and " +
                 "update channel, BepInEx version, game build, headset model, VR runtime, OS, and the registry mods you have installed.\n" +
                 "Never names, Steam IDs, Photon IDs, IP addresses or file paths.\n\n" +
                 "Turn it off any time: Settings > Privacy > <b>Share anonymous usage stats</b>.";
@@ -364,7 +364,10 @@ namespace AoQModManager.Registry
                 req.timeout = TimeoutSeconds;
                 yield return req.SendWebRequest();
                 long code = req.responseCode;
-                if (req.isNetworkError || code == 0 || code >= 400)
+                // with redirectLimit 0 Unity reports the expected 302 as an error ("Redirect limit exceeded"): any
+                // 2xx/3xx answer means the server counted it
+                bool counted = code >= 200 && code < 400;
+                if (!counted)
                     Plugin.LogOnce("telemetry.ping:" + code, "download counter answered " + (code == 0 ? (req.error ?? "nothing") : "HTTP " + code) + " (ignored)");
             }
         }

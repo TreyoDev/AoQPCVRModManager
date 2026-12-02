@@ -69,6 +69,8 @@ namespace AoQModManager.Registry
                 InstallRecord rec = null;
                 if (m.IsPatcher) rec = Engine.State.Installs.Values.FirstOrDefault(r => r.Files.Any(f => f.Root == Shared.PathPolicy.RootPatchers && m.Location != null && m.Location.Replace('\\', '/').EndsWith("/" + f.Path, StringComparison.OrdinalIgnoreCase)));
                 else rec = Engine.State.FindByGuid(m.Guid);
+                m.DeclaredVersion = m.Version;
+                if (rec != null && !m.IsPatcher && !m.IsManager) m.Version = Compat.VersionByHash(FileSha(m), rec, null) ?? m.DeclaredVersion;
                 if (rec != null) { m.RegistryId = rec.Id; m.Source = rec.Source; if (m.IsPatcher) { m.Guid = rec.Guid ?? rec.Id; m.Version = rec.Version ?? m.Version; m.Name = rec.Name ?? m.Name; } }
                 try { m.Private = IsPrivate(m.RegistryId ?? m.Guid); } catch { }
             }
@@ -77,6 +79,25 @@ namespace AoQModManager.Registry
             Revision++;
             var h = Changed;
             if (h != null) foreach (Action a in h.GetInvocationList()) { try { a(); } catch (Exception e) { Plugin.LogOnce("inv.changed:" + a.Method.Name, "inventory change handler threw: " + e); } }
+        }
+
+        // SHA-256 of a plugin DLL, cached until the file changes (size + write time). Plugin DLLs are small, and this
+        // only runs on a rebuild / recompute, never per frame.
+        private static readonly Dictionary<string, string[]> shaCache = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        internal static string FileSha(InstalledMod m)
+        {
+            if (m == null || m.Location == null) return null;
+            try
+            {
+                var fi = new FileInfo(m.Location);
+                if (!fi.Exists) return null;
+                string stamp = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks;
+                if (shaCache.TryGetValue(m.Location, out var c) && c[0] == stamp) return c[1];
+                string sha = Hash.TrySha256File(m.Location);
+                if (sha != null) shaCache[m.Location] = new[] { stamp, sha };
+                return sha;
+            }
+            catch { return null; }
         }
 
         private static string TopFolder(string root, string location)

@@ -125,14 +125,14 @@ test("range grammar matches Shared/SemVer.cs", () => {
   assert.equal(compareSemVer("1.0.0-alpha", "1.0.0-alpha.1"), -1);
   assert.equal(compareSemVer("1.0.0-rc.1", "1.0.0"), -1);
   assert.equal(compareSemVer("1.10.0", "1.9.0"), 1);
-  assert.equal(urlProblem("https://mods.treyo.dev/registry.json"), null);
+  assert.equal(urlProblem("https://aoqmods.treyo.dev/registry.json"), null);
   assert.equal(pathProblem("img/a.png"), null);
 });
 
 test("services: paths or https URLs with known placeholders", () => {
   let r = good(); r.services = { download: "/dl/{id}/{version}/{platform}/{n}?r={reason}", telemetry: "/telemetry" };
   assert.deepEqual(errs(r), []);
-  r.services = { download: "https://mods.treyo.dev/dl/{id}/{version}", telemetry: "https://mods.treyo.dev/telemetry" };
+  r.services = { download: "https://aoqmods.treyo.dev/dl/{id}/{version}", telemetry: "https://aoqmods.treyo.dev/telemetry" };
   assert.deepEqual(errs(r), []);
   for (const [k, v, frag] of [["download", "/dl/{id}", "{version}"], ["download", "/dl/{id}/{version}/{steamid}", "placeholder"],
     ["telemetry", "http://example.com/t", "not https"], ["telemetry", "//evil.example/t", "bad path"], ["telemetry", 5, "string"]]) {
