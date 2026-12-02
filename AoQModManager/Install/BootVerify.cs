@@ -40,7 +40,10 @@ namespace AoQModManager.Install
                     keep.Add(v);     // the core counts launches for it
                     continue;
                 }
-                if (Chainloader.PluginInfos.TryGetValue(guid ?? "", out var info) && info?.Metadata != null && Same(info.Metadata.Version?.ToString(), v.Version))
+                // loaded with the expected version: by the number it declares, or (authors forget to bump it) because the
+                // loaded file is the one this update installed, told by its SHA-256 in the install record
+                if (Chainloader.PluginInfos.TryGetValue(guid ?? "", out var info) && info?.Metadata != null
+                    && (Same(info.Metadata.Version?.ToString(), v.Version) || Same(InstalledAs(guid, info.Location), v.Version)))
                 { Verified++; continue; }
                 string got = info?.Metadata != null ? "version " + info.Metadata.Version + " loaded" : "not loaded";
                 Plugin.Log.LogWarning("update check: " + guid + " " + v.Version + " did not load (" + got + ")");
@@ -50,6 +53,12 @@ namespace AoQModManager.Install
             VerifyEntry.SaveAll(Engine.Paths.PendingVerify, keep);
             if (Verified > 0) Plugin.Log.LogInfo("update check: " + Verified + " updated mod(s) loaded with the expected version");
             foreach (var v in NotLoaded.ToList()) Offer(v);
+        }
+
+        private static string InstalledAs(string guid, string location)
+        {
+            try { return location == null ? null : Registry.Compat.VersionByHash(Hash.TrySha256File(location), Engine.State.FindByGuid(guid), null); }
+            catch { return null; }
         }
 
         private static bool Same(string a, string b)
