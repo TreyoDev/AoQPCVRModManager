@@ -14,6 +14,7 @@ namespace AoQModManager.Host
 
         internal static ConfigEntry<KeyCode> DesktopKey;
         internal static ConfigEntry<float> PanelScale;
+        internal static ConfigEntry<float> PanelWidth;
         internal static ConfigEntry<bool> Haptics;
         internal static ConfigEntry<bool> ThumbstickScroll;
         internal static ConfigEntry<bool> FlatScreenPlacement;
@@ -24,7 +25,10 @@ namespace AoQModManager.Host
             DesktopKey = c.Bind("Display", "DesktopKey", KeyCode.F5, ConfigurationManagerAttributes.Desc(
                 "Flat-screen key that opens/closes the Mod Manager. Pick a key no other mod uses.", "Keyboard key to open", 100, "Controls"));
             PanelScale = c.Bind("Display", "PanelScale", 1f, ConfigurationManagerAttributes.Desc(
-                "Size of the Mod Manager panel (1 = 480 x 360 mm). Applied live.", "Panel size", 90, "Display", false, new AcceptableValueRange<float>(0.6f, 1.6f)));
+                "Size of the Mod Manager panel (1 = 360 mm tall). Applied live.", "Panel size", 90, "Display", false, new AcceptableValueRange<float>(0.6f, 1.6f)));
+            PanelWidth = c.Bind("Display", "PanelWidth", 580f, ConfigurationManagerAttributes.Desc(
+                "Width of the Mod Manager panel in mm at size 1. Wider leaves more room for mod and setting names. Applied the next time the menu opens.",
+                "Panel width", 89, "Display", false, new AcceptableValueRange<float>(480f, 800f)));
             Haptics = c.Bind("Display", "Haptics", true, ConfigurationManagerAttributes.Desc(
                 "Controller pulse when the laser moves onto a row and on clicks.", "Laser haptics", 90, "Controls"));
             ThumbstickScroll = c.Bind("Display", "ThumbstickScroll", true, ConfigurationManagerAttributes.Desc(

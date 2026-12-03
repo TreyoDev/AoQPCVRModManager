@@ -127,7 +127,7 @@ namespace AoQModManager.Host
                     Plugin.LogOnce("open-nomenu", "Mod Manager: the game menu isn't loaded yet");
                     return false;
                 }
-                if (Panel == null || !Panel.Alive || Panel.Parent != Gm.MainCanvas)
+                if (Panel == null || !Panel.Alive || Panel.Parent != Gm.MainCanvas || Mathf.Abs(UI.Panel.W - UI.Panel.WantedW) > 0.5f)
                 {
                     Panel?.Destroy();
                     Panel = new Panel();

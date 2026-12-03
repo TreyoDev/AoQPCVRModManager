@@ -177,6 +177,7 @@ namespace AoQModManager.Registry
                 TxId = m.TxId,
                 Summary = m.Summary + (m.State == TxStates.PendingLocked ? " (Preloader update waiting for a restart: " + (m.Reason ?? "file in use") + ")" : ""),
                 CreatedUtc = m.CreatedUtc, Ready = m.State == TxStates.Ready,
+                ModIds = m.Records.Where(r => r != null && r.Id != null).Select(r => r.Id).ToList(),
             }).ToList();
         }
 

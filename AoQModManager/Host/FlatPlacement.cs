@@ -33,7 +33,7 @@ namespace AoQModManager.Host
             if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
             fwd.Normalize();
             t.rotation = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Inverse(Quaternion.Inverse(t.rotation) * panelRoot.rotation);
-            float k = panelRoot.lossyScale.x / 0.001f;
+            float k = panelRoot.lossyScale.x / 0.001f * Mathf.Max(1f, UI.Panel.W / UI.Panel.BaseW);
             Vector3 target = cam.transform.position + fwd * (0.40f * k) + Vector3.up * (0.17f * k);
             t.position += target - panelRoot.position;
             moved = true;

@@ -53,6 +53,7 @@ A config file is created at `BepInEx/config/aoq.modManager.cfg` on first launch.
 | `Display > ShowAllMods` | `true` | Show mods with no configurable settings in the list (greyed out) |
 | `Display > DesktopKey` | `F5` | Keyboard key that opens the menu without a headset |
 | `Display > PanelScale` | `1` | Size of the menu panel |
+| `Display > PanelWidth` | `580` | Width of the menu panel in mm (480 to 800), applied the next time the menu opens |
 | `Display > Haptics` | `true` | Controller vibration when hovering and clicking |
 | `Display > ThumbstickScroll` | `true` | Scroll long pages with the thumbstick |
 | `Updates > Sources` | `https://aoqmods.treyo.dev/registry.json` | Mod lists to browse and update from. The first one has the highest priority. |

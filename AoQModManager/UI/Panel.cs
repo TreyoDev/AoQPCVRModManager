@@ -25,9 +25,14 @@ namespace AoQModManager.UI
     internal sealed class Panel
     {
         // ---- layout (mm) ----
-        internal const float W = 480f, H = 360f, TitleH = 34f;
+        internal const float BaseW = 480f, H = 360f, TitleH = 34f;
+        // Panel width in mm: Display.PanelWidth, latched when the panel is built (every widget is laid out against it,
+        // so a change rebuilds the panel the next time the menu opens).
+        internal static float W { get; private set; } = BaseW;
+        internal static float WantedW => Mathf.Clamp(Host.HostSubsystem.PanelWidth != null ? Host.HostSubsystem.PanelWidth.Value : BaseW, BaseW, 800f);
         internal const float TabX = 12f, TabW = 116f, TabTopY = 48f, TabH = 24f, TabGap = 3f;
-        internal const float ContentX = 148f, ContentW = W - ContentX - 22f;   // 310
+        internal const float ContentX = 148f;
+        internal static float ContentW => W - ContentX - 22f;                  // 310 at the base width
         internal const float TopY = 46f, FooterY = 292f, PagerY = 324f;
         internal const float ViewH = FooterY - 4f - TopY;                      // 242
         private const float RefreshInterval = 0.25f;
@@ -102,6 +107,7 @@ namespace AoQModManager.UI
             if (mainCanvas == null || interactMenu == null) return false;
             var stale = mainCanvas.Find(Naming.PanelName);
             if (stale != null) UnityEngine.Object.Destroy(stale.gameObject);
+            W = WantedW;
             Theme.EnsureSprites();
             var srcCanvas = interactMenu.GetComponent<Canvas>();
             var srcRay = interactMenu.GetComponent<OVRRaycaster>();

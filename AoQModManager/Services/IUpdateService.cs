@@ -59,6 +59,7 @@ namespace AoQModManager.Services
         internal string Summary;              // "Update SomeMod 1.0.0 -> 1.1.0, install X"
         internal DateTime CreatedUtc;
         internal bool Ready;                  // fully downloaded + verified; applied at next launch
+        internal List<string> ModIds = new List<string>();   // registry ids this transaction installs or updates
     }
 
     internal sealed class OpResult

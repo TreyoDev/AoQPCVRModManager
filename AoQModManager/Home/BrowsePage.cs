@@ -1,5 +1,5 @@
 // AoQ Mod Manager v2: the Browse home tab (WP6, spec 5.3). Mods from every source that are not installed: icon,
-// name, authors, summary (tooltip), tag filter, compatibility badge for this game build, source name. A row opens the detail view
+// name, authors, summary (tooltip), a Refresh button, an ON RESTART badge for staged installs, tag filter, compatibility badge for this game build, source name. A row opens the detail view
 // (ModDetailPage). Names: MM_BrowseTag (filter), MM_ShowIncompatible, MM_Mod_<name>.
 using System;
 using System.Collections.Generic;
@@ -72,7 +72,10 @@ namespace AoQModManager.Home
                 Toggle = new ToggleSpec(),
                 Tooltip = "Game build: " + GameBuild.Label,
             });
+            p.Add(UpdBits.Button("Refresh the mod list", "BrowseRefresh", "Refresh", () => { svc.CheckNow(true); ServiceHub.Navigator?.ShowResult("Checking every source..."); },
+                "Fetches every registry list now (the same as Updates > Check now)."));
             int sources = svc.SourceRuntimes.Count(s => s.Doc != null);
+            var staged = new HashSet<string>(svc.Pending.SelectMany(t => t.ModIds), StringComparer.OrdinalIgnoreCase);
             p.Add(UpdBits.Status("Listed", () => list.Count + " mod(s) from " + sources + " source(s)" + (svc.IsChecking ? ", checking..." : "")));
             if (list.Count == 0)
             {
@@ -83,13 +86,14 @@ namespace AoQModManager.Home
             {
                 var mod = c;
                 string authors = mod.Authors.Count > 0 ? "by " + string.Join(", ", mod.Authors.ToArray()) : "";
-                var e = UpdBits.Button(mod.Name + (authors.Length > 0 ? "  <i>" + authors + "</i>" : ""), "Mod_" + mod.Name, "Details",
+                var e = UpdBits.Button(mod.Name + (authors.Length > 0 ? "  <i>" + authors + "</i>" : ""), "Mod_" + mod.Name, staged.Contains(mod.Id) ? "Pending" : "Details",
                     () => ModDetailPage.Open(mod.Id),
                     (mod.Summary ?? "") + (string.IsNullOrEmpty(mod.Summary) ? "" : " ") + "(" + mod.LatestVersion + ", from " + mod.SourceName + ")");
                 if (!string.IsNullOrEmpty(mod.IconUrl)) e.Icon = ImageRef.FromUrl(mod.IconUrl);
+                if (staged.Contains(mod.Id)) e.AddBadge(new BadgeDef("ON RESTART", UI.Theme.UpdateBadge));
                 if (!mod.Compatible) e.AddBadge(new BadgeDef("INCOMPATIBLE"));
                 if (UpdateService.I != null && UpdateService.I.IsBetaRelease(mod.Id, mod.LatestVersion)) e.AddBadge(new BadgeDef("BETA"));
-                foreach (var t in mod.Tags.Take(2)) e.AddBadge(new BadgeDef(t.ToUpperInvariant()));
+                foreach (var t in mod.Tags.Take(staged.Contains(mod.Id) ? 0 : 1)) e.AddBadge(new BadgeDef(t.ToUpperInvariant()));
                 p.Add(e);
             }
         }
