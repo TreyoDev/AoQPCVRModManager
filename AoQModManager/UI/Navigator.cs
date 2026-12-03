@@ -64,7 +64,7 @@ namespace AoQModManager.UI
                 new { Id = ModsId, Title = "Mods", What = "Installed mods and their settings.", Order = AoQModManager.Home.HomeMenu.ModsOrder },
                 new { Id = UpdatesId, Title = "Updates", What = "Updates for installed mods.", Order = AoQModManager.Home.HomeMenu.UpdatesOrder },
                 new { Id = BrowseId, Title = "Browse", What = "Mods you can install.", Order = AoQModManager.Home.HomeMenu.BrowseOrder },
-                new { Id = ManageId, Title = "Manage", What = "Enable, disable and clean up mods.", Order = AoQModManager.Home.HomeMenu.ManageOrder },
+                new { Id = ManageId, Title = "Changes", What = "Enable, disable and clean up mods.", Order = AoQModManager.Home.HomeMenu.ManageOrder },
                 new { Id = SettingsId, Title = "Settings", What = "Mod Manager settings.", Order = AoQModManager.Home.HomeMenu.SettingsOrder },
             };
             foreach (var w in want)

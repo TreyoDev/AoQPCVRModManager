@@ -665,7 +665,7 @@ namespace AoQModManager.Install
                 if (mm == null) { Plugin.LogOnce("v1:other", "plugins/AoQModManager.dll is not the Mod Manager; left alone"); return; }
                 if (!SemVer.TryParseLoose(mm.Version, out var ver) || ver.Major >= 2)
                 {
-                    Plugin.LogOnce("v1:newer", "plugins/AoQModManager.dll is Mod Manager " + mm.Version + " (not v1): left in place, flagged as a duplicate in Manage");
+                    Plugin.LogOnce("v1:newer", "plugins/AoQModManager.dll is Mod Manager " + mm.Version + " (not v1): left in place, flagged as a duplicate in Changes");
                     return;
                 }
                 string dir = Path.Combine(Path.Combine(DataDir, "backup"), "v1-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));

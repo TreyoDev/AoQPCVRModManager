@@ -22,7 +22,7 @@ namespace AoQModManager.Home
             {
                 if (page == null)
                 {
-                    page = new PageDef(HomeMenu.ManageId, "Manage")
+                    page = new PageDef(HomeMenu.ManageId, "Changes")
                     {
                         Origin = EntryOrigin.Builtin,
                         Description = "Changes waiting for a restart, disabled mods, duplicate copies and update rollback. Turn a mod on or off on its page in Mods.",
