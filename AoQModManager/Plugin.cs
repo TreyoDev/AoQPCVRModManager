@@ -94,7 +94,7 @@ namespace AoQModManager
         {
             ShowModdedText = c.Bind("Display", "ShowModdedText", true, ConfigurationManagerAttributes.Desc(
                 "Append a 'MODDED' indicator and mod count to the version text in the main menu.", "Show 'MODDED' in the main menu", 100, "Display"));
-            ShowAllMods = c.Bind("Display", "ShowAllMods", false, ConfigurationManagerAttributes.Desc(
+            ShowAllMods = c.Bind("Display", "ShowAllMods", true, ConfigurationManagerAttributes.Desc(
                 "Show all loaded mods in the Mods list, including those with no settings and no menu.", "List mods without settings", 70, "Display"));
             ShowAdvanced = c.Bind("Display", "ShowAdvanced", false, ConfigurationManagerAttributes.Desc(
                 "Show settings that mods mark as advanced (and the Mod Manager's own Advanced section).", "Show advanced settings", 60, "Display"));

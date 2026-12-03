@@ -50,7 +50,7 @@ A config file is created at `BepInEx/config/aoq.modManager.cfg` on first launch.
 | Key | Default | Description |
 |-----|---------|-------------|
 | `Display > ShowModdedText` | `true` | Show "MODDED" indicator on the main menu version text |
-| `Display > ShowAllMods` | `false` | Show mods with no configurable settings in the list (greyed out) |
+| `Display > ShowAllMods` | `true` | Show mods with no configurable settings in the list (greyed out) |
 | `Display > DesktopKey` | `F5` | Keyboard key that opens the menu without a headset |
 | `Display > PanelScale` | `1` | Size of the menu panel |
 | `Display > Haptics` | `true` | Controller vibration when hovering and clicking |
