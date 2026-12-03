@@ -26,6 +26,8 @@ namespace AoQModManager.Host
         internal Panel Panel;
 
         private bool isOpen, openedGameMenu;
+        private bool reopenFloating, restoringFloat;   // a floating panel that was up at a scene change comes back by itself
+        private static readonly System.Reflection.FieldInfo EsFocus = HarmonyLib.AccessTools.Field(typeof(UnityEngine.EventSystems.EventSystem), "m_HasFocus");
         private float nextInject;
         internal bool IsOpen => isOpen;
         internal bool OpenedGameMenu => openedGameMenu;
@@ -56,6 +58,7 @@ namespace AoQModManager.Host
         {
             if (mode == LoadSceneMode.Additive) return;
             // the player rig (and our panel/buttons) usually dies with the scene: never toggle the game menu here
+            if (isOpen && Panel != null && Panel.Floating) reopenFloating = true;
             if (isOpen) SoftClose("scene change");
             if (Panel != null && Panel.Alive && Panel.Parent == null) Panel.Destroy();
             Gm.Forget();
@@ -65,7 +68,8 @@ namespace AoQModManager.Host
 
         private void OnApplicationFocus(bool focus)
         {
-            if (!focus && isOpen) { Plugin.Log.LogInfo("Mod Manager closed: game window lost focus"); HidePanel("focus lost"); }
+            // in a headset the desktop window's focus says nothing (the SteamVR dashboard takes it): stay open
+            if (!focus && isOpen && !Feedback.HeadsetActive) { Plugin.Log.LogInfo("Mod Manager closed: game window lost focus"); HidePanel("focus lost"); }
         }
 
         /// Test builds: the same path as a real focus loss.
@@ -82,6 +86,17 @@ namespace AoQModManager.Host
                     Injector.Poll(Gm);
                 }
                 PollKeys();
+                KeepUiAlive();
+                if (reopenFloating && !isOpen && now >= nextFloatTry)
+                {
+                    nextFloatTry = now + 0.5f;
+                    if (Gm.Find() && UnityEngine.Object.FindObjectOfType<OVRCameraRig>() != null)
+                    {
+                        reopenFloating = false;
+                        restoringFloat = true;
+                        try { Nav.Open(); } finally { restoringFloat = false; }
+                    }
+                }
                 if (!isOpen) return;
                 if (Panel == null || !Panel.ActiveInHierarchy) { SoftClose("game menu closed"); return; }
                 if (!Panel.Floating) Gm.HideSiblings(Panel.Go, true);
@@ -91,6 +106,21 @@ namespace AoQModManager.Host
             {
                 Plugin.LogOnce("host-update:" + e.GetType().Name, "Mod Manager update error: " + e);
             }
+        }
+
+        private float nextFloatTry;
+        private bool uiFocusLogged;
+
+        /// Unity's EventSystem stops handling input while the desktop window is unfocused, and under SteamVR the window
+        /// often stays unfocused after the dashboard closes: the laser then freezes or disappears. In a headset the
+        /// window focus is irrelevant, so keep the EventSystem running.
+        private void KeepUiAlive()
+        {
+            if (EsFocus == null || !Feedback.HeadsetActive) return;
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es == null || es.isFocused) return;
+            EsFocus.SetValue(es, true);
+            if (!uiFocusLogged) { uiFocusLogged = true; Plugin.Log.LogInfo("game window lost focus in VR: kept the menu laser's input running"); }
         }
 
         private void PollKeys()
@@ -133,7 +163,8 @@ namespace AoQModManager.Host
                     Panel = new Panel();
                     if (!Panel.Build(Gm.MainCanvas, Gm.InteractMenu)) { Panel = null; return false; }
                 }
-                if (!Gm.GameMenuOpen)
+                if (Panel.FloatWantedNow && !Panel.Floating) Panel.Float(true);
+                if (!Gm.GameMenuOpen && !(restoringFloat && Panel.Floating))
                 {
                     Gm.ToggleGameMenu();   // the game's own MenuToggle: laser on, movement halted (dev rig: grapples blocked)
                     openedGameMenu = true;

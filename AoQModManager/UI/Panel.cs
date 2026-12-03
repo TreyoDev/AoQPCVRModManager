@@ -153,12 +153,12 @@ namespace AoQModManager.UI
             Theme.MakeImage(Root, "Body", 1.5f, 1.5f, W - 3f, H - 3f, Theme.PanelColor, Theme.Round);
             Theme.MakeImage(Root, "TitleBar", 1.5f, 1.5f, W - 3f, TitleH, Theme.TitleBarColor, Theme.Round);
             Theme.MakeImage(Root, "TitleLine", 1.5f, TitleH + 0.5f, W - 3f, 1.2f, new Color(Theme.Accent.r, Theme.Accent.g, Theme.Accent.b, 0.45f), null);
-            title = Theme.MakeText(Root, "Title", 14f, 3f, W - 384f, 30f, "", 15f, Color.white, TextAlignmentOptions.MidlineLeft);
+            title = Theme.MakeText(Root, "Title", 14f, 3f, W - 390f, 30f, "", 15f, Color.white, TextAlignmentOptions.MidlineLeft);
             title.enableAutoSizing = true; title.fontSizeMin = 9f; title.fontSizeMax = 15f;
-            status = Theme.MakeText(Root, "Status", W - 366f, 3f, 78f, 30f, "", 9.5f, Theme.LabelColor, TextAlignmentOptions.MidlineLeft);
+            status = Theme.MakeText(Root, "Status", W - 372f, 3f, 78f, 30f, "", 9.5f, Theme.LabelColor, TextAlignmentOptions.MidlineLeft);
             // Float / Dock: detach the panel from the hand menu into the play space (moves with stick locomotion, stays
             // put when the player walks in the room), and put it back. The grab handle under the panel moves it.
-            floatBtn = Theme.MakeButton(Root, Naming.Float, W - 284f, 7f, 44f, 22f, "Float", ToggleFloat, Theme.ChromeBtnColor, 11f);
+            floatBtn = Theme.MakeButton(Root, Naming.Float, W - 230f, 7f, 50f, 22f, "Float", ToggleFloat, Theme.ChromeBtnColor, 11f);
             var gh = Theme.MakeImage(Root, Naming.Grab, (W - 150f) / 2f, H + 8f, 150f, 14f, Theme.Accent, Theme.Pill, true);
             grabHandle = gh.gameObject;
             grabHandle.AddComponent<GrabHandle>().Owner = this;
@@ -166,7 +166,7 @@ namespace AoQModManager.UI
             Floating = false; grabRay = null; canvasRef = canvas;
             status.enableAutoSizing = true; status.fontSizeMin = 7f; status.fontSizeMax = 9.5f;
             status.enableWordWrapping = true;   // a child menu's own status line may need 2 lines
-            back = Theme.MakeButton(Root, Naming.Back, W - 236f, 7f, 56f, 22f, "< Back", () => Services.ServiceHub.Navigator?.Back(), Theme.TabColor, 11f);
+            back = Theme.MakeButton(Root, Naming.Back, W - 290f, 7f, 56f, 22f, "< Back", () => Services.ServiceHub.Navigator?.Back(), Theme.TabColor, 11f);
             // "Game Menu": back to the game's left-hand menu; "Close Menu": closes the manager and the game menu
             Theme.MakeButton(Root, Naming.GameMenu, W - 176f, 7f, 82f, 22f, "Game Menu", BackToGameMenu, Theme.ChromeBtnColor, 11f);
             close = Theme.MakeButton(Root, Naming.Close, W - 90f, 7f, 80f, 22f, "Close Menu", CloseMenu, Theme.ChromeBtnColor, 11f);
@@ -237,11 +237,19 @@ namespace AoQModManager.UI
         private Quaternion dockRot, grabRot;
         private float floatFactor = 1f;
         internal bool Grabbing => grabRay != null;
+        // Remembered for the session (the panel dies with the player rig on every scene change): whether the player
+        // floated the menu, and where, relative to the tracking space.
+        internal static bool FloatWanted { get; private set; }
+        internal bool FloatWantedNow => FloatWanted;
+        private static bool hasFloatPose;
+        private static Vector3 floatPos;
+        private static Quaternion floatRot = Quaternion.identity;
+        private void RememberPose() { if (Floating && Root != null) { floatPos = Root.localPosition; floatRot = Root.localRotation; hasFloatPose = true; } }
 
-        private void ToggleFloat() { if (Floating) Dock(); else Float(); }
+        private void ToggleFloat() { if (Floating) Dock(); else { hasFloatPose = false; Float(); } }
 
         /// Moves the panel out of the hand menu into the rig's tracking space, in front of the player.
-        internal bool Float()
+        internal bool Float(bool restoring = false)
         {
             if (Floating || Root == null) return Floating;
             try
@@ -258,15 +266,20 @@ namespace AoQModManager.UI
                 Vector3 fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
                 if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
                 fwd.Normalize();
-                Root.rotation = Quaternion.LookRotation(fwd, Vector3.up);
-                Root.position = head.position + fwd * 0.65f - Vector3.up * 0.05f;
-                Floating = true;
+                if (hasFloatPose) { Root.localPosition = floatPos; Root.localRotation = floatRot; }
+                else
+                {
+                    Root.rotation = Quaternion.LookRotation(fwd, Vector3.up);
+                    Root.position = head.position + fwd * 0.65f - Vector3.up * 0.05f;
+                }
+                Floating = true; FloatWanted = true;
+                RememberPose();
                 Root.localScale = Vector3.zero;   // forces ApplyScale below
                 ApplyScale();
                 if (grabHandle != null) grabHandle.SetActive(true);
                 Theme.SetText(Theme.ButtonLabel(floatBtn), "Dock");
                 Host.MenuHost.Instance?.OnFloatChanged(true);
-                Note("Floating. Hold the trigger on the bar under the menu to move it; Dock puts it back on your hand.", false);
+                if (!restoring) Note("Floating. Hold the trigger on the bar under the menu to move it; Dock puts it back on your hand.", false);
                 return true;
             }
             catch (Exception e) { Plugin.LogOnce("float", "floating the panel failed: " + e); return false; }
@@ -277,7 +290,7 @@ namespace AoQModManager.UI
         {
             if (!Floating || Root == null) return;
             grabRay = null;
-            Floating = false;
+            Floating = false; FloatWanted = false; hasFloatPose = false;
             try
             {
                 if (dockParent == null) { Host.MenuHost.Instance?.OnFloatChanged(false); return; }
@@ -321,7 +334,7 @@ namespace AoQModManager.UI
             Host.Feedback.Pulse(0.08f);
         }
 
-        internal void EndGrab() { if (grabRay != null) { grabRay = null; Host.Feedback.Pulse(0.05f); } }
+        internal void EndGrab() { if (grabRay != null) { grabRay = null; RememberPose(); Host.Feedback.Pulse(0.05f); } }
 
         private void FollowGrab()
         {
