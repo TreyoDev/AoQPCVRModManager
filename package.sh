@@ -10,7 +10,7 @@
 #   BepInEx/plugins/AoQModManager/AoQModManager.dll
 #   BepInEx/patchers/AoQModManager/AoQModManager.Preloader.dll
 #   BepInEx/AoQModManager/bin/AoQModManager.Updater.dll
-# plus ModMenuBridge.cs and README.md under AoQModManager-docs/ when they exist.
+# Nothing else: the developer docs and ModMenuBridge.cs stay in the repo.
 # AOQMM_PACKAGE_FORCE_TESTBUILD=1 builds the payload WITH the test flag: for testing the refusal only.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -72,12 +72,6 @@ rm -rf "$stage"; mkdir -p "$stage/BepInEx/plugins/AoQModManager" "$stage/BepInEx
 cp "$plugin" "$stage/BepInEx/plugins/AoQModManager/"
 cp "$shim" "$stage/BepInEx/patchers/AoQModManager/"
 cp "$core" "$stage/BepInEx/AoQModManager/bin/"
-if [ -f "$ROOT/Bridge/ModMenuBridge.cs" ] || [ -f "$ROOT/docs/README.md" ]; then
-  mkdir -p "$stage/AoQModManager-docs"
-  for f in "$ROOT/Bridge/ModMenuBridge.cs" "$ROOT/docs/README.md" "$ROOT/docs/API.md" "$ROOT/docs/REGISTRY.md" "$ROOT/docs/MIGRATION.md"; do
-    [ -f "$f" ] && cp "$f" "$stage/AoQModManager-docs/"
-  done
-fi
 find "$stage" -exec touch -h -d '2026-01-01 00:00:00' {} +   # reproducible zip timestamps
 rm -f "$zipf" "$zipf.sha256"
 (cd "$stage" && zip -q -X -r "$zipf" . ) || { echo "FAIL: zip"; exit 1; }
