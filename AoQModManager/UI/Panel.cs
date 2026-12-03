@@ -274,6 +274,19 @@ namespace AoQModManager.UI
             return plane.Raycast(r, out float t) ? Vector3.Distance(r.GetPoint(t), Root.position) : -1f;
         }
 
+        /// True while the laser hand points at the floating panel or within padMm of its edges (the handles included).
+        internal bool LaserNear(float padMm)
+        {
+            if (!Floating || Root == null || !Go.activeInHierarchy) return false;
+            var ray = LaserRay();
+            if (ray == null) return false;
+            var plane = new Plane(Root.forward, Root.position);
+            var r = new Ray(ray.position, ray.forward);
+            if (!plane.Raycast(r, out float t) || t > 10f) return false;
+            Vector3 p = Root.InverseTransformPoint(r.GetPoint(t));   // mm from the panel centre
+            return Mathf.Abs(p.x) <= W / 2f + padMm && p.y <= H / 2f + padMm && p.y >= -H / 2f - padMm - 25f;
+        }
+
         /// Trigger down on the corner handle: dragging away from the centre grows the panel, towards it shrinks it.
         internal void BeginScale()
         {

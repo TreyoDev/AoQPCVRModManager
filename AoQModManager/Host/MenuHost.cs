@@ -88,6 +88,7 @@ namespace AoQModManager.Host
                 PollKeys();
                 KeepUiAlive();
                 KeepLaser();
+                FloatLaser();
                 if (reopenFloating && !isOpen && now >= nextFloatTry)
                 {
                     nextFloatTry = now + 0.5f;
@@ -122,6 +123,27 @@ namespace AoQModManager.Host
             if (es == null || es.isFocused) return;
             EsFocus.SetValue(es, true);
             if (!uiFocusLogged) { uiFocusLogged = true; Plugin.Log.LogInfo("game window lost focus in VR: kept the menu laser's input running"); }
+        }
+
+        private bool floatLaserOn;
+        private const float FloatLaserPadMm = 90f;
+
+        /// A floating panel stays up while the game menu is closed, where the game keeps the laser off. Show the laser
+        /// only while the hand points at the panel (or a little around it, so the handles can be found), and give it
+        /// back to the game otherwise. The hut's customisation screen and the game menu own the laser when they are up.
+        private void FloatLaser()
+        {
+            var pc = Gm.Pc;
+            if (pc == null || pc.laserPointer == null) { floatLaserOn = false; return; }
+            bool gameOwns = Gm.GameMenuOpen || (pc.customizeCanvas != null && pc.customizeCanvas.activeInHierarchy);
+            if (gameOwns) { floatLaserOn = false; return; }
+            bool want = isOpen && Panel != null && Panel.Floating && (Panel.Grabbing || Panel.LaserNear(FloatLaserPadMm));
+            if (want == floatLaserOn && pc.laserPointer.activeSelf == want) return;
+            if (!want && !floatLaserOn) return;   // not ours to switch off
+            floatLaserOn = want;
+            pc.laserPointer.SetActive(want);
+            if (pc.reticleLeft != null) pc.reticleLeft.enabled = !want;
+            if (pc.reticleRight != null) pc.reticleRight.enabled = !want;
         }
 
         private bool laserLogged;
