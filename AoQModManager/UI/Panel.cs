@@ -160,11 +160,14 @@ namespace AoQModManager.UI
             // Float / Dock: detach the panel from the hand menu into the play space (moves with stick locomotion, stays
             // put when the player walks in the room), and put it back. The grab handle under the panel moves it.
             floatBtn = Theme.MakeButton(Root, Naming.Float, W - 230f, 7f, 50f, 22f, "Float", ToggleFloat, Theme.ChromeBtnColor, 11f);
-            var gh = Theme.MakeImage(Root, Naming.Grab, (W - 150f) / 2f, H + 8f, 150f, 14f, Theme.Accent, Theme.Pill, true);
+            var gh = Theme.MakeImage(Root, Naming.Grab, (W - 150f) / 2f, H + 8f, 150f, 15f, Theme.Accent, null, true);
+            gh.sprite = Theme.Capsule; gh.type = Image.Type.Simple;
             grabHandle = gh.gameObject;
             grabHandle.AddComponent<GrabHandle>().Owner = this;
             grabHandle.SetActive(false);
-            var sh = Theme.MakeImage(Root, Naming.Resize, W - 30f, H + 8f, 30f, 14f, Theme.Accent, Theme.Pill, true);
+            // a quarter ring hugging the bottom-right corner from outside
+            var sh = Theme.MakeImage(Root, Naming.Resize, W - 18.5f, H - 18.5f, 29.5f, 29.5f, Theme.Accent, null, true);
+            sh.sprite = Theme.CornerArc; sh.type = Image.Type.Simple;
             scaleHandle = sh.gameObject;
             scaleHandle.AddComponent<ScaleHandle>().Owner = this;
             scaleHandle.SetActive(false);

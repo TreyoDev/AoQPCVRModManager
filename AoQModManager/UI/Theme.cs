@@ -84,6 +84,63 @@ namespace AoQModManager.UI
             Round.hideFlags = Pill.hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave;
         }
 
+        // Handle shapes drawn into their own textures (not 9-sliced, so they look the same on any canvas).
+        private static Sprite capsule, cornerArc;
+
+        private static Sprite MakeShape(string name, int w, int h, Func<float, float, float> alpha)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha(x + 0.5f, y + 0.5f)) * 255f));
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave;
+            var sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            sp.hideFlags = HideFlags.DontUnloadUnusedAsset | HideFlags.DontSave;
+            return sp;
+        }
+
+        /// A fully rounded bar, 10:1.
+        internal static Sprite Capsule
+        {
+            get
+            {
+                if (capsule == null)
+                {
+                    const int W = 320, H = 32; const float r = H / 2f;
+                    capsule = MakeShape("AoQMMCapsule", W, H, (x, y) =>
+                    {
+                        float cx = Mathf.Clamp(x, r, W - r);
+                        return r - Mathf.Sqrt((x - cx) * (x - cx) + (y - r) * (y - r)) + 0.5f;
+                    });
+                }
+                return capsule;
+            }
+        }
+
+        /// A quarter ring with round ends, curving around a bottom-right corner (its centre is the sprite's top-left).
+        internal static Sprite CornerArc
+        {
+            get
+            {
+                if (cornerArc == null)
+                {
+                    const int S = 128; const float t = 26f, c = t / 2f, rm = S - t;   // band thickness, inset, mid radius
+                    cornerArc = MakeShape("AoQMMCornerArc", S, S, (x, y) =>
+                    {
+                        float dx = x - c, dy = (S - c) - y;   // from the centre, y down
+                        float band = dx >= 0f && dy >= 0f ? t / 2f - Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - rm) : -1f;
+                        float capA = t / 2f - Mathf.Sqrt((dx - rm) * (dx - rm) + dy * dy);
+                        float capB = t / 2f - Mathf.Sqrt(dx * dx + (dy - rm) * (dy - rm));
+                        return Mathf.Max(band, Mathf.Max(capA, capB)) + 0.5f;
+                    });
+                }
+                return cornerArc;
+            }
+        }
+
         /// Colour of a badge by its text (spec 3.6): HOST yellow, MP/SP blue, UPDATE green, ...
         internal static Color BadgeColor(string text, out bool darkText)
         {
