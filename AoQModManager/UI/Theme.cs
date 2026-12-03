@@ -127,7 +127,7 @@ namespace AoQModManager.UI
             {
                 if (cornerArc == null)
                 {
-                    const int S = 128; const float t = 26f, c = t / 2f, rm = S - t;   // band thickness, inset, mid radius
+                    const int S = 128; const float t = 38f, c = t / 2f, rm = S - t;   // band thickness, inset, mid radius
                     cornerArc = MakeShape("AoQMMCornerArc", S, S, (x, y) =>
                     {
                         float dx = x - c, dy = (S - c) - y;   // from the centre, y down

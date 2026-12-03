@@ -166,7 +166,7 @@ namespace AoQModManager.UI
             grabHandle.AddComponent<GrabHandle>().Owner = this;
             grabHandle.SetActive(false);
             // a quarter ring hugging the bottom-right corner from outside
-            var sh = Theme.MakeImage(Root, Naming.Resize, W - 18.5f, H - 18.5f, 29.5f, 29.5f, Theme.Accent, null, true);
+            var sh = Theme.MakeImage(Root, Naming.Resize, W - 6.5f, H - 6.5f, 18.5f, 18.5f, Theme.Accent, null, true);
             sh.sprite = Theme.CornerArc; sh.type = Image.Type.Simple;
             scaleHandle = sh.gameObject;
             scaleHandle.AddComponent<ScaleHandle>().Owner = this;

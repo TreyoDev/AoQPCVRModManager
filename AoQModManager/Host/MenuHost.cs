@@ -87,6 +87,7 @@ namespace AoQModManager.Host
                 }
                 PollKeys();
                 KeepUiAlive();
+                KeepLaser();
                 if (reopenFloating && !isOpen && now >= nextFloatTry)
                 {
                     nextFloatTry = now + 0.5f;
@@ -121,6 +122,22 @@ namespace AoQModManager.Host
             if (es == null || es.isFocused) return;
             EsFocus.SetValue(es, true);
             if (!uiFocusLogged) { uiFocusLogged = true; Plugin.Log.LogInfo("game window lost focus in VR: kept the menu laser's input running"); }
+        }
+
+        private bool laserLogged;
+
+        /// Game bug: leaving the hut's avatar customisation area (AvatarCustomization.OnTriggerExit) switches the laser
+        /// off even while the game menu is open, which leaves every menu unusable. While the game menu is open the
+        /// laser belongs on, exactly as OVRPlayerController.MenuToggle leaves it.
+        private void KeepLaser()
+        {
+            var pc = Gm.Pc;
+            if (pc == null || pc.nonInteractMenu == null || !pc.nonInteractMenu.activeInHierarchy) return;
+            if (pc.laserPointer == null || pc.laserPointer.activeSelf) return;
+            pc.laserPointer.SetActive(true);
+            if (pc.reticleLeft != null) pc.reticleLeft.enabled = false;
+            if (pc.reticleRight != null) pc.reticleRight.enabled = false;
+            if (!laserLogged) { laserLogged = true; Plugin.Log.LogInfo("the game switched the menu laser off while the game menu was open: switched it back on"); }
         }
 
         private void PollKeys()
