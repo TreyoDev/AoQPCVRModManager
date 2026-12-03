@@ -8,6 +8,7 @@ namespace AoQModManager.UI
     {
         internal const string Back = "MM_Back", Close = "MM_Close", PageNext = "MM_PageNext", PagePrev = "MM_PagePrev";
         internal const string CloseGame = "MM_CloseGame", GameMenuButton = "ModManagerButton", GameMenu = "MM_GameMenu";
+        internal const string Float = "MM_Float", Grab = "MM_Grab";
         internal const string HomeButton = "MM_Home";   // tab column inside a child menu: back to the Mod Manager's own tabs
         internal const string PanelName = "AoQModManagerPanel";
 

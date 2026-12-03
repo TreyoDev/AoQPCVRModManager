@@ -153,9 +153,17 @@ namespace AoQModManager.UI
             Theme.MakeImage(Root, "Body", 1.5f, 1.5f, W - 3f, H - 3f, Theme.PanelColor, Theme.Round);
             Theme.MakeImage(Root, "TitleBar", 1.5f, 1.5f, W - 3f, TitleH, Theme.TitleBarColor, Theme.Round);
             Theme.MakeImage(Root, "TitleLine", 1.5f, TitleH + 0.5f, W - 3f, 1.2f, new Color(Theme.Accent.r, Theme.Accent.g, Theme.Accent.b, 0.45f), null);
-            title = Theme.MakeText(Root, "Title", 14f, 3f, W - 336f, 30f, "", 15f, Color.white, TextAlignmentOptions.MidlineLeft);
+            title = Theme.MakeText(Root, "Title", 14f, 3f, W - 384f, 30f, "", 15f, Color.white, TextAlignmentOptions.MidlineLeft);
             title.enableAutoSizing = true; title.fontSizeMin = 9f; title.fontSizeMax = 15f;
-            status = Theme.MakeText(Root, "Status", W - 318f, 3f, 78f, 30f, "", 9.5f, Theme.LabelColor, TextAlignmentOptions.MidlineLeft);
+            status = Theme.MakeText(Root, "Status", W - 366f, 3f, 78f, 30f, "", 9.5f, Theme.LabelColor, TextAlignmentOptions.MidlineLeft);
+            // Float / Dock: detach the panel from the hand menu into the play space (moves with stick locomotion, stays
+            // put when the player walks in the room), and put it back. The grab handle under the panel moves it.
+            floatBtn = Theme.MakeButton(Root, Naming.Float, W - 284f, 7f, 44f, 22f, "Float", ToggleFloat, Theme.ChromeBtnColor, 11f);
+            var gh = Theme.MakeImage(Root, Naming.Grab, (W - 150f) / 2f, H + 8f, 150f, 14f, Theme.Accent, Theme.Pill, true);
+            grabHandle = gh.gameObject;
+            grabHandle.AddComponent<GrabHandle>().Owner = this;
+            grabHandle.SetActive(false);
+            Floating = false; grabRay = null; canvasRef = canvas;
             status.enableAutoSizing = true; status.fontSizeMin = 7f; status.fontSizeMax = 9.5f;
             status.enableWordWrapping = true;   // a child menu's own status line may need 2 lines
             back = Theme.MakeButton(Root, Naming.Back, W - 236f, 7f, 56f, 22f, "< Back", () => Services.ServiceHub.Navigator?.Back(), Theme.TabColor, 11f);
@@ -216,11 +224,118 @@ namespace AoQModManager.UI
             if (Go.activeSelf != on) Go.SetActive(on);
         }
 
+        // =====================================================================================
+        // floating (detached from the hand menu)
+        // =====================================================================================
+
+        internal bool Floating { get; private set; }
+        private Button floatBtn;
+        private GameObject grabHandle;
+        private Canvas canvasRef;
+        private Transform dockParent, grabRay;
+        private Vector3 dockPos, grabPos;
+        private Quaternion dockRot, grabRot;
+        private float floatFactor = 1f;
+        internal bool Grabbing => grabRay != null;
+
+        private void ToggleFloat() { if (Floating) Dock(); else Float(); }
+
+        /// Moves the panel out of the hand menu into the rig's tracking space, in front of the player.
+        internal bool Float()
+        {
+            if (Floating || Root == null) return Floating;
+            try
+            {
+                var rig = UnityEngine.Object.FindObjectOfType<OVRCameraRig>();
+                Transform space = rig != null ? rig.trackingSpace : null;
+                Transform head = rig != null ? rig.centerEyeAnchor : null;
+                if (space == null || head == null) { Note("Can't float the menu: no camera rig found", true); return false; }
+                dockParent = Root.parent; dockPos = Root.localPosition; dockRot = Root.localRotation;
+                floatFactor = dockParent != null ? dockParent.lossyScale.x / Mathf.Max(1e-6f, space.lossyScale.x) : 1f;
+                Root.SetParent(space, true);
+                if (canvasRef != null) canvasRef.renderMode = RenderMode.WorldSpace;
+                RefreshClipping();
+                Vector3 fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+                if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+                fwd.Normalize();
+                Root.rotation = Quaternion.LookRotation(fwd, Vector3.up);
+                Root.position = head.position + fwd * 0.65f - Vector3.up * 0.05f;
+                Floating = true;
+                Root.localScale = Vector3.zero;   // forces ApplyScale below
+                ApplyScale();
+                if (grabHandle != null) grabHandle.SetActive(true);
+                Theme.SetText(Theme.ButtonLabel(floatBtn), "Dock");
+                Host.MenuHost.Instance?.OnFloatChanged(true);
+                Note("Floating. Hold the trigger on the bar under the menu to move it; Dock puts it back on your hand.", false);
+                return true;
+            }
+            catch (Exception e) { Plugin.LogOnce("float", "floating the panel failed: " + e); return false; }
+        }
+
+        /// Back onto the hand menu.
+        internal void Dock()
+        {
+            if (!Floating || Root == null) return;
+            grabRay = null;
+            Floating = false;
+            try
+            {
+                if (dockParent == null) { Host.MenuHost.Instance?.OnFloatChanged(false); return; }
+                Root.SetParent(dockParent, false);
+                RefreshClipping();
+                Root.localPosition = dockPos; Root.localRotation = dockRot;
+                Root.localScale = Vector3.zero;
+                ApplyScale();
+                if (grabHandle != null) grabHandle.SetActive(false);
+                Theme.SetText(Theme.ButtonLabel(floatBtn), "Float");
+                Host.MenuHost.Instance?.OnFloatChanged(false);
+            }
+            catch (Exception e) { Plugin.LogOnce("dock", "docking the panel failed: " + e); }
+        }
+
+        // The row viewport's RectMask2D caches its root canvas; after a reparent it must look it up again or it clips every row.
+        private void RefreshClipping()
+        {
+            if (Go == null || !Go.activeSelf) return;
+            Go.SetActive(false);
+            Go.SetActive(true);
+        }
+
+        /// Trigger down on the grab handle: the panel follows the laser hand until the trigger is released.
+        internal void BeginGrab()
+        {
+            if (!Floating || Root == null) return;
+            Transform ray = null;
+            try
+            {
+                var es = UnityEngine.EventSystems.EventSystem.current;
+                var mod = es != null ? es.currentInputModule as OVRInputModule : null;
+                if (mod == null) mod = UnityEngine.Object.FindObjectOfType<OVRInputModule>();
+                ray = mod != null ? mod.rayTransform : null;
+            }
+            catch { }
+            if (ray == null) return;
+            grabRay = ray;
+            grabPos = ray.InverseTransformPoint(Root.position);
+            grabRot = Quaternion.Inverse(ray.rotation) * Root.rotation;
+            Host.Feedback.Pulse(0.08f);
+        }
+
+        internal void EndGrab() { if (grabRay != null) { grabRay = null; Host.Feedback.Pulse(0.05f); } }
+
+        private void FollowGrab()
+        {
+            if (grabRay == null || Root == null) { grabRay = null; return; }
+            Root.position = grabRay.TransformPoint(grabPos);
+            Vector3 f = (grabRay.rotation * grabRot) * Vector3.forward;
+            if (Mathf.Abs(Vector3.Dot(f, Vector3.up)) < 0.98f) Root.rotation = Quaternion.LookRotation(f, Vector3.up);   // upright: no roll
+        }
+
         internal void ApplyScale(Action replaced = null)
         {
             if (Root == null) return;
             float k = Host.HostSubsystem.PanelScale != null ? Host.HostSubsystem.PanelScale.Value : 1f;
-            float s = Mathf.Clamp(k, 0.6f, 1.6f) * 0.001f;
+            float s = Mathf.Clamp(k, 0.6f, 1.6f) * 0.001f * (Floating ? floatFactor : 1f);
             if (Mathf.Abs(Root.localScale.x - s) <= 1e-6f) return;
             Root.localScale = Vector3.one * s;
             replaced?.Invoke();
@@ -262,6 +377,7 @@ namespace AoQModManager.UI
                     if (keep) frame.Add(step);
                 }
             }
+            FollowGrab();
             PollStick(now);
             Pin?.Frame();
             if ((fullRequested || now >= nextFull) && !PressGuard.Holding) Refresh(nav);
@@ -1057,6 +1173,17 @@ namespace AoQModManager.UI
     // =====================================================================================
 
     /// Laser over the panel (enter/exit reach the root from any child): gates thumbstick scrolling (spec 3.3).
+    /// The bar under a floating panel: hold the trigger on it to carry the panel with the laser hand.
+    internal sealed class GrabHandle : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
+    {
+        internal Panel Owner;
+        public void OnPointerDown(PointerEventData e) { try { Owner?.BeginGrab(); } catch (Exception x) { Plugin.LogOnce("grab", "grab threw: " + x); } }
+        public void OnPointerUp(PointerEventData e) { Owner?.EndGrab(); }
+        public void OnPointerEnter(PointerEventData e) { var i = GetComponent<Image>(); if (i != null) i.color = Color.white; }
+        public void OnPointerExit(PointerEventData e) { var i = GetComponent<Image>(); if (i != null) i.color = Theme.Accent; }
+        private void OnDisable() { Owner?.EndGrab(); }
+    }
+
     internal sealed class PanelHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         internal bool Over;

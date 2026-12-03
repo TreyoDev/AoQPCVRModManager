@@ -18,6 +18,7 @@ An in-game mod manager for **Attack on Quest** (PCVR) built with BepInEx 5. Vers
   - On-screen keyboard for `string` values
   - Colours, vectors and key binds
   - Config descriptions shown in-menu
+- **Float** — detach the menu from your hand and place it anywhere with the grab bar under it; it follows you when you move with the stick and stays put when you walk in your room. **Dock** puts it back
 - **Changes** — changes waiting for a restart, disabled mods, and rolling back the last update (mods are turned on and off on their page in **Mods**)
   - AoQ Mod Manager itself cannot be disabled
 - **Custom mod menus** — mods can add their own tab with pages, lists, buttons and images through a single source file (see [For Mod Developers](#for-mod-developers))

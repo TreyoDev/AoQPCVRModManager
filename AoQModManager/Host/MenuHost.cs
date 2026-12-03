@@ -84,7 +84,7 @@ namespace AoQModManager.Host
                 PollKeys();
                 if (!isOpen) return;
                 if (Panel == null || !Panel.ActiveInHierarchy) { SoftClose("game menu closed"); return; }
-                Gm.HideSiblings(Panel.Go, true);
+                if (!Panel.Floating) Gm.HideSiblings(Panel.Go, true);
                 Panel.Frame(Nav, now);
             }
             catch (Exception e)
@@ -127,7 +127,7 @@ namespace AoQModManager.Host
                     Plugin.LogOnce("open-nomenu", "Mod Manager: the game menu isn't loaded yet");
                     return false;
                 }
-                if (Panel == null || !Panel.Alive || Panel.Parent != Gm.MainCanvas || Mathf.Abs(UI.Panel.W - UI.Panel.WantedW) > 0.5f)
+                if (Panel == null || !Panel.Alive || (!Panel.Floating && Panel.Parent != Gm.MainCanvas) || Mathf.Abs(UI.Panel.W - UI.Panel.WantedW) > 0.5f)
                 {
                     Panel?.Destroy();
                     Panel = new Panel();
@@ -139,14 +139,14 @@ namespace AoQModManager.Host
                     openedGameMenu = true;
                 }
                 else openedGameMenu = false;
-                Gm.HideSiblings(Panel.Go, false);
+                if (!Panel.Floating) Gm.HideSiblings(Panel.Go, false);
                 LeaderboardCloser.CloseAll();
                 Panel.ApplyScale();
                 Panel.Show(true);
                 isOpen = true;
                 Opens++;
                 Feedback.FindLaserHand();
-                flat.Apply(Gm.NonInteract, Panel.Root);
+                if (!Panel.Floating) flat.Apply(Gm.NonInteract, Panel.Root);
                 Plugin.Log.LogInfo("Mod Manager opened" + (openedGameMenu ? " (opened the game menu)" : "") + (Gm.IsDevRig ? " [dev rig]" : ""));
                 return true;
             }
@@ -218,6 +218,19 @@ namespace AoQModManager.Host
             Closes++;
             Plugin.Log.LogInfo("Mod Manager closed (" + reason + ")");
             Nav.OnPanelClosed();
+        }
+
+        /// The panel left (true) or rejoined (false) the hand menu: a floating panel leaves the game's own menu visible
+        /// on the hand and stays up when that menu closes; a docked one hides the game menu's pages again.
+        internal void OnFloatChanged(bool floating)
+        {
+            try
+            {
+                if (floating) { flat.Restore(); Gm.RestoreHidden(); }
+                else if (isOpen && Panel != null) { Gm.HideSiblings(Panel.Go, false); flat.Apply(Gm.NonInteract, Panel.Root); }
+                Plugin.Log.LogInfo(floating ? "Mod Manager floating" : "Mod Manager docked");
+            }
+            catch (Exception e) { Plugin.LogOnce("float-host", "float change failed: " + e.Message); }
         }
 
         /// PanelScale changed while placed for the flat screen: place again so the resized panel stays in view.
