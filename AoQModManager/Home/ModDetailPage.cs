@@ -115,9 +115,7 @@ namespace AoQModManager.Home
             if (!string.IsNullOrEmpty(c.GitHubUrl) && UrlPolicy.Check(c.GitHubUrl) == null)
             {
                 string url = c.GitHubUrl;
-                var gh = UpdBits.Button("Open GitHub", "OpenGitHub", "Open", () => Application.OpenURL(url), url, "Open " + url + " in your browser?");
-                gh.PinBottom = true;
-                p.Add(gh);
+                p.Add(UpdBits.Button("Open GitHub", "OpenGitHub", "Open", () => Application.OpenURL(url), url, "Open " + url + " in your browser?"));
             }
             if (installed && inst.Guid != null)
             {

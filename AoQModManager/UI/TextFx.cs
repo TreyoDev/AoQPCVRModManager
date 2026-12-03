@@ -232,14 +232,14 @@ namespace AoQModManager.UI
             else if (y + h > scroll + Height) ScrollTo(y + h - Height);
         }
 
-        /// true = the stick belongs to this area (it can scroll): the panel list doesn't move, even at the ends, so the
-        /// list never jumps while the laser rests on a text block. Move the laser off it to scroll the page.
+        /// true = this area took the stick (it scrolled). At its top or bottom end it returns false, so the page
+        /// around it carries on scrolling in the same direction.
         internal bool StickScroll(float y)
         {
             if (!CanScroll) return false;
             float d = TextFx.StickDelta(y);
-            if (d != 0f) ScrollBy(d);
-            return true;
+            if (d == 0f) return true;
+            return ScrollBy(d);
         }
 
         private void Clamp()
