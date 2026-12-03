@@ -260,8 +260,16 @@ namespace AoQModManager.UI
                 if (space == null || head == null) { Note("Can't float the menu: no camera rig found", true); return false; }
                 dockParent = Root.parent; dockPos = Root.localPosition; dockRot = Root.localRotation;
                 floatFactor = dockParent != null ? dockParent.lossyScale.x / Mathf.Max(1e-6f, space.lossyScale.x) : 1f;
+                // as a root canvas ours must keep the hand menu's pixel settings, or sliced corners come out rounder
+                Canvas rc = canvasRef != null ? canvasRef.rootCanvas : null;
+                float rppu = rc != null ? rc.referencePixelsPerUnit : 100f, sf = rc != null ? rc.scaleFactor : 1f;
                 Root.SetParent(space, true);
-                if (canvasRef != null) canvasRef.renderMode = RenderMode.WorldSpace;
+                if (canvasRef != null)
+                {
+                    canvasRef.renderMode = RenderMode.WorldSpace;
+                    canvasRef.referencePixelsPerUnit = rppu;
+                    canvasRef.scaleFactor = sf;
+                }
                 RefreshClipping();
                 Vector3 fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
                 if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
@@ -339,9 +347,17 @@ namespace AoQModManager.UI
         private void FollowGrab()
         {
             if (grabRay == null || Root == null) { grabRay = null; return; }
+            // the stick pushes the panel away or pulls it in along the laser while it is held
+            float y = Host.HostInput.StickY();
+            if (Mathf.Abs(y) >= StickDead)
+            {
+                float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.1f);
+                float scale = Mathf.Max(1e-4f, grabRay.lossyScale.z);
+                float z = grabPos.z + (y - Mathf.Sign(y) * StickDead) / (1f - StickDead) * 1.2f * dt / scale;   // up to 1.2 m/s
+                grabPos.z = Mathf.Clamp(z, 0.15f / scale, 6f / scale);
+            }
             Root.position = grabRay.TransformPoint(grabPos);
-            Vector3 f = (grabRay.rotation * grabRot) * Vector3.forward;
-            if (Mathf.Abs(Vector3.Dot(f, Vector3.up)) < 0.98f) Root.rotation = Quaternion.LookRotation(f, Vector3.up);   // upright: no roll
+            Root.rotation = grabRay.rotation * grabRot;   // follows the hand on every axis, twist included
         }
 
         internal void ApplyScale(Action replaced = null)
@@ -400,6 +416,7 @@ namespace AoQModManager.UI
         private void PollStick(float now)
         {
             if (Host.HostSubsystem.ThumbstickScroll != null && !Host.HostSubsystem.ThumbstickScroll.Value) return;
+            if (grabRay != null) return;   // the stick moves the grabbed panel (FollowGrab)
             if (!OverPanel) return;
             float y = Host.HostInput.StickY();
             if (Mathf.Abs(y) < StickDead) return;
@@ -1057,7 +1074,6 @@ namespace AoQModManager.UI
                 // danger zone: a red rule, then a dark-red filled button with a bright edge and white text, so it never
                 // reads like the neutral Close Menu button (top right); quitting always asks first
                 float cgy = PagerY - TabTopY;
-                Theme.MakeImage(tabHolder, "DangerRule", 4f, cgy - 7f, TabW - 8f, 1.2f, new Color(Theme.DangerEdge.r, Theme.DangerEdge.g, Theme.DangerEdge.b, 0.55f), null);
                 Theme.MakeImage(tabHolder, "CloseGameEdge", -1.2f, cgy - 1.2f, TabW + 2.4f, 24.4f, Theme.DangerEdge, Theme.Round);
                 var cg = Theme.MakeButton(tabHolder, Naming.CloseGame, 0f, cgy, TabW, 22f, confirm ? "Click again to quit" : cgText, CloseGame, Theme.DangerColor, confirm ? 9.5f : 11f);
                 var cgl = Theme.ButtonLabel(cg);
