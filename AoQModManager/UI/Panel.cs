@@ -11,6 +11,7 @@
 // name), so a re-sorted or rebuilt list keeps the view under the laser.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using AoQModManager.Model;
 using AoQModManager.Services;
@@ -163,6 +164,12 @@ namespace AoQModManager.UI
             grabHandle = gh.gameObject;
             grabHandle.AddComponent<GrabHandle>().Owner = this;
             grabHandle.SetActive(false);
+            var sh = Theme.MakeImage(Root, Naming.Resize, W - 30f, H + 8f, 30f, 14f, Theme.Accent, Theme.Pill, true);
+            scaleHandle = sh.gameObject;
+            scaleHandle.AddComponent<ScaleHandle>().Owner = this;
+            scaleHandle.SetActive(false);
+            scaleRay = null; dragScale = 0f;
+            LoadFloatState();
             Floating = false; grabRay = null; canvasRef = canvas;
             status.enableAutoSizing = true; status.fontSizeMin = 7f; status.fontSizeMax = 9.5f;
             status.enableWordWrapping = true;   // a child menu's own status line may need 2 lines
@@ -236,7 +243,102 @@ namespace AoQModManager.UI
         private Vector3 dockPos, grabPos;
         private Quaternion dockRot, grabRot;
         private float floatFactor = 1f;
-        internal bool Grabbing => grabRay != null;
+        internal bool Grabbing => grabRay != null || scaleRay != null;
+        private GameObject scaleHandle;
+        private Transform scaleRay;
+        private float scaleStartDist, scaleStart, dragScale;   // dragScale > 0: the size while the corner handle is held
+        private static bool stateLoaded;
+
+        private static float FloatScaleValue => Mathf.Clamp(Host.HostSubsystem.FloatScale != null ? Host.HostSubsystem.FloatScale.Value : 1f, 0.4f, 3f);
+
+        private static Transform LaserRay()
+        {
+            try
+            {
+                var es = UnityEngine.EventSystems.EventSystem.current;
+                var mod = es != null ? es.currentInputModule as OVRInputModule : null;
+                if (mod == null) mod = UnityEngine.Object.FindObjectOfType<OVRInputModule>();
+                return mod != null ? mod.rayTransform : null;
+            }
+            catch { return null; }
+        }
+
+        /// Distance from the panel centre to where the laser meets the panel's plane (-1: no hit).
+        private float LaserDistance(Transform ray)
+        {
+            var plane = new Plane(Root.forward, Root.position);
+            var r = new Ray(ray.position, ray.forward);
+            return plane.Raycast(r, out float t) ? Vector3.Distance(r.GetPoint(t), Root.position) : -1f;
+        }
+
+        /// Trigger down on the corner handle: dragging away from the centre grows the panel, towards it shrinks it.
+        internal void BeginScale()
+        {
+            if (!Floating || Root == null) return;
+            var ray = LaserRay();
+            if (ray == null) return;
+            float d = LaserDistance(ray);
+            if (d < 0.01f) return;
+            scaleRay = ray; scaleStartDist = d; scaleStart = FloatScaleValue; dragScale = scaleStart;
+            Host.Feedback.Pulse(0.08f);
+        }
+
+        internal void EndScale()
+        {
+            if (scaleRay == null) return;
+            scaleRay = null;
+            float v = Mathf.Round(Mathf.Clamp(dragScale, 0.4f, 3f) * 100f) / 100f;
+            dragScale = 0f;
+            try { if (Host.HostSubsystem.FloatScale != null) Host.HostSubsystem.FloatScale.Value = v; } catch { }
+            ApplyScale();
+            Host.Feedback.Pulse(0.05f);
+        }
+
+        private void FollowScale()
+        {
+            if (scaleRay == null || Root == null) { scaleRay = null; return; }
+            float d = LaserDistance(scaleRay);
+            if (d < 0f) return;
+            dragScale = Mathf.Clamp(scaleStart * d / scaleStartDist, 0.4f, 3f);
+            ApplyScale();
+        }
+
+        // ---- saved across restarts (Display.RememberFloating) ----
+        private static void LoadFloatState()
+        {
+            if (stateLoaded) return;
+            stateLoaded = true;
+            try
+            {
+                var h = Host.HostSubsystem.RememberFloating;
+                string s = Host.HostSubsystem.FloatState != null ? Host.HostSubsystem.FloatState.Value : null;
+                if (h == null || !h.Value || string.IsNullOrEmpty(s)) return;
+                var p = s.Split(',');
+                if (p.Length != 7) return;
+                var f = new float[7];
+                for (int i = 0; i < 7; i++) if (!float.TryParse(p[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f[i])) return;
+                floatPos = new Vector3(f[0], f[1], f[2]);
+                floatRot = new Quaternion(f[3], f[4], f[5], f[6]);
+                if (floatPos.magnitude > 50f || Mathf.Abs(floatRot.x * floatRot.x + floatRot.y * floatRot.y + floatRot.z * floatRot.z + floatRot.w * floatRot.w - 1f) > 0.05f) return;
+                hasFloatPose = true; FloatWanted = true;
+            }
+            catch (Exception e) { Plugin.LogOnce("float-load", "reading the saved floating position failed: " + e.Message); }
+        }
+
+        private static void SaveFloatState()
+        {
+            try
+            {
+                var e = Host.HostSubsystem.FloatState;
+                if (e == null) return;
+                bool keep = FloatWanted && hasFloatPose && Host.HostSubsystem.RememberFloating != null && Host.HostSubsystem.RememberFloating.Value;
+                var c = System.Globalization.CultureInfo.InvariantCulture;
+                string s = !keep ? "" : string.Join(",", new[] { floatPos.x, floatPos.y, floatPos.z, floatRot.x, floatRot.y, floatRot.z, floatRot.w }
+                    .Select(v => v.ToString("0.####", c)).ToArray());
+                if (e.Value != s) e.Value = s;
+            }
+            catch (Exception x) { Plugin.LogOnce("float-save", "saving the floating position failed: " + x.Message); }
+        }
         // Remembered for the session (the panel dies with the player rig on every scene change): whether the player
         // floated the menu, and where, relative to the tracking space.
         internal static bool FloatWanted { get; private set; }
@@ -244,7 +346,7 @@ namespace AoQModManager.UI
         private static bool hasFloatPose;
         private static Vector3 floatPos;
         private static Quaternion floatRot = Quaternion.identity;
-        private void RememberPose() { if (Floating && Root != null) { floatPos = Root.localPosition; floatRot = Root.localRotation; hasFloatPose = true; } }
+        private void RememberPose() { if (Floating && Root != null) { floatPos = Root.localPosition; floatRot = Root.localRotation; hasFloatPose = true; SaveFloatState(); } }
 
         private void ToggleFloat() { if (Floating) Dock(); else { hasFloatPose = false; Float(); } }
 
@@ -278,13 +380,15 @@ namespace AoQModManager.UI
                 else
                 {
                     Root.rotation = Quaternion.LookRotation(fwd, Vector3.up);
-                    Root.position = head.position + fwd * 0.65f - Vector3.up * 0.05f;
+                    float dist = Host.HostSubsystem.FloatDistance != null ? Mathf.Clamp(Host.HostSubsystem.FloatDistance.Value, 0.3f, 2f) : 0.65f;
+                    Root.position = head.position + fwd * dist - Vector3.up * 0.05f;
                 }
                 Floating = true; FloatWanted = true;
                 RememberPose();
                 Root.localScale = Vector3.zero;   // forces ApplyScale below
                 ApplyScale();
                 if (grabHandle != null) grabHandle.SetActive(true);
+                if (scaleHandle != null) scaleHandle.SetActive(true);
                 Theme.SetText(Theme.ButtonLabel(floatBtn), "Dock");
                 Host.MenuHost.Instance?.OnFloatChanged(true);
                 if (!restoring) Note("Floating. Hold the trigger on the bar under the menu to move it; Dock puts it back on your hand.", false);
@@ -297,8 +401,9 @@ namespace AoQModManager.UI
         internal void Dock()
         {
             if (!Floating || Root == null) return;
-            grabRay = null;
+            grabRay = null; scaleRay = null; dragScale = 0f;
             Floating = false; FloatWanted = false; hasFloatPose = false;
+            SaveFloatState();
             try
             {
                 if (dockParent == null) { Host.MenuHost.Instance?.OnFloatChanged(false); return; }
@@ -308,6 +413,7 @@ namespace AoQModManager.UI
                 Root.localScale = Vector3.zero;
                 ApplyScale();
                 if (grabHandle != null) grabHandle.SetActive(false);
+                if (scaleHandle != null) scaleHandle.SetActive(false);
                 Theme.SetText(Theme.ButtonLabel(floatBtn), "Float");
                 Host.MenuHost.Instance?.OnFloatChanged(false);
             }
@@ -364,7 +470,7 @@ namespace AoQModManager.UI
         {
             if (Root == null) return;
             float k = Host.HostSubsystem.PanelScale != null ? Host.HostSubsystem.PanelScale.Value : 1f;
-            float s = Mathf.Clamp(k, 0.6f, 1.6f) * 0.001f * (Floating ? floatFactor : 1f);
+            float s = Floating ? (dragScale > 0f ? dragScale : FloatScaleValue) * 0.001f * floatFactor : Mathf.Clamp(k, 0.6f, 1.6f) * 0.001f;
             if (Mathf.Abs(Root.localScale.x - s) <= 1e-6f) return;
             Root.localScale = Vector3.one * s;
             replaced?.Invoke();
@@ -407,6 +513,7 @@ namespace AoQModManager.UI
                 }
             }
             FollowGrab();
+            FollowScale();
             PollStick(now);
             Pin?.Frame();
             if ((fullRequested || now >= nextFull) && !PressGuard.Holding) Refresh(nav);
@@ -416,7 +523,7 @@ namespace AoQModManager.UI
         private void PollStick(float now)
         {
             if (Host.HostSubsystem.ThumbstickScroll != null && !Host.HostSubsystem.ThumbstickScroll.Value) return;
-            if (grabRay != null) return;   // the stick moves the grabbed panel (FollowGrab)
+            if (grabRay != null || scaleRay != null) return;   // the stick moves the grabbed panel (FollowGrab)
             if (!OverPanel) return;
             float y = Host.HostInput.StickY();
             if (Mathf.Abs(y) < StickDead) return;
@@ -1211,6 +1318,17 @@ namespace AoQModManager.UI
         public void OnPointerEnter(PointerEventData e) { var i = GetComponent<Image>(); if (i != null) i.color = Color.white; }
         public void OnPointerExit(PointerEventData e) { var i = GetComponent<Image>(); if (i != null) i.color = Theme.Accent; }
         private void OnDisable() { Owner?.EndGrab(); }
+    }
+
+    /// The corner handle under a floating panel: hold the trigger on it and drag to resize.
+    internal sealed class ScaleHandle : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
+    {
+        internal Panel Owner;
+        public void OnPointerDown(PointerEventData e) { try { Owner?.BeginScale(); } catch (Exception x) { Plugin.LogOnce("scale", "resize threw: " + x); } }
+        public void OnPointerUp(PointerEventData e) { Owner?.EndScale(); }
+        public void OnPointerEnter(PointerEventData e) { var i = GetComponent<Image>(); if (i != null) i.color = Color.white; }
+        public void OnPointerExit(PointerEventData e) { var i = GetComponent<Image>(); if (i != null) i.color = Theme.Accent; }
+        private void OnDisable() { Owner?.EndScale(); }
     }
 
     internal sealed class PanelHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler

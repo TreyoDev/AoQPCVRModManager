@@ -15,6 +15,9 @@ namespace AoQModManager.Host
         internal static ConfigEntry<KeyCode> DesktopKey;
         internal static ConfigEntry<float> PanelScale;
         internal static ConfigEntry<float> PanelWidth;
+        internal static ConfigEntry<float> FloatScale, FloatDistance;
+        internal static ConfigEntry<bool> RememberFloating;
+        internal static ConfigEntry<string> FloatState;   // hidden: "x,y,z,qx,qy,qz,qw" in the tracking space, empty = docked
         internal static ConfigEntry<bool> Haptics;
         internal static ConfigEntry<bool> ThumbstickScroll;
         internal static ConfigEntry<bool> FlatScreenPlacement;
@@ -29,6 +32,17 @@ namespace AoQModManager.Host
             PanelWidth = c.Bind("Display", "PanelWidth", 580f, ConfigurationManagerAttributes.Desc(
                 "Width of the Mod Manager panel in mm at size 1. Wider leaves more room for mod and setting names. Applied the next time the menu opens.",
                 "Panel width", 89, "Display", false, new AcceptableValueRange<float>(480f, 800f)));
+            FloatScale = c.Bind("Display", "FloatScale", 1f, ConfigurationManagerAttributes.Desc(
+                "Size of the menu while it floats (Float button). Also set by dragging the corner handle under the floating menu. Applied live.",
+                "Floating size", 88, "Display", false, new AcceptableValueRange<float>(0.4f, 3f)));
+            FloatDistance = c.Bind("Display", "FloatDistance", 0.65f, ConfigurationManagerAttributes.Desc(
+                "How far in front of you the menu appears when you press Float, in metres.",
+                "Floating start distance", 87, "Display", false, new AcceptableValueRange<float>(0.3f, 2f)));
+            RememberFloating = c.Bind("Display", "RememberFloating", true, ConfigurationManagerAttributes.Desc(
+                "Keep the menu floating in the same place after the game restarts. Off: it is only remembered until the game closes.",
+                "Remember floating position", 86, "Display"));
+            FloatState = c.Bind("Display", "FloatState", "", "Saved position of the floating menu (written by the Mod Manager).");
+            Home.AutoConfig.HideInAutoConfig(FloatState);
             Haptics = c.Bind("Display", "Haptics", true, ConfigurationManagerAttributes.Desc(
                 "Controller pulse when the laser moves onto a row and on clicks.", "Laser haptics", 90, "Controls"));
             ThumbstickScroll = c.Bind("Display", "ThumbstickScroll", true, ConfigurationManagerAttributes.Desc(

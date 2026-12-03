@@ -55,6 +55,9 @@ A config file is created at `BepInEx/config/aoq.modManager.cfg` on first launch.
 | `Display > DesktopKey` | `F5` | Keyboard key that opens the menu without a headset |
 | `Display > PanelScale` | `1` | Size of the menu panel |
 | `Display > PanelWidth` | `580` | Width of the menu panel in mm (480 to 800), applied the next time the menu opens |
+| `Display > FloatScale` | `1` | Size of the menu while floating (0.4 to 3); also set by dragging the corner handle |
+| `Display > FloatDistance` | `0.65` | How far in front of you the menu appears when you press Float, in metres |
+| `Display > RememberFloating` | `true` | Keep the menu floating in the same place after a game restart |
 | `Display > Haptics` | `true` | Controller vibration when hovering and clicking |
 | `Display > ThumbstickScroll` | `true` | Scroll long pages with the thumbstick |
 | `Updates > Sources` | `https://aoqmods.treyo.dev/registry.json` | Mod lists to browse and update from. The first one has the highest priority. |
