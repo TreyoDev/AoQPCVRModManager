@@ -74,6 +74,13 @@ namespace AoQModManager.UI
         private EntryDef descEntry;
         private bool descExpanded;
         private float scroll, scrollTravel;
+        // Rows flagged EntryDef.PinBottom sit in their own strip between the scrolling rows and the footer.
+        internal const int MaxPinned = 3;
+        private RectTransform pinnedHolder;
+        private readonly List<RowItem> pinnedItems = new List<RowItem>();
+        private readonly Dictionary<string, View> pinnedViews = new Dictionary<string, View>();
+        private float pinnedH;
+        private float ViewBottom => FooterY - 4f - pinnedH;
         private float viewTop = TopY, viewH = ViewH;   // viewport moves down while a description is pinned (DescPin)
         /// Pinned description card at the top of the content (hand-test item 11).
         internal DescPin Pin;
@@ -178,7 +185,8 @@ namespace AoQModManager.UI
             pager = Theme.MakeText(Root, "Pager", ContentX + 78f, PagerY, ContentW - 156f, 22f, "", 10f, Theme.LabelColor, TextAlignmentOptions.Center);
             nextBtn = Theme.MakeButton(Root, Naming.PageNext, ContentX + ContentW - 74f, PagerY, 74f, 22f, "Next >", () => ScrollBy(viewH - Theme.RowH), Theme.TabColor);
 
-            viewTop = TopY; viewH = ViewH;
+            viewTop = TopY; viewH = ViewH; pinnedH = 0f;
+            pinnedHolder = Theme.MakeRect(Root, "Pinned", ContentX, FooterY - 4f, ContentW, 0f);
             Pin = new DescPin(this, Root);
             Occluder.Attach(Root, W, H, 4f, Theme.PanelColor);   // panel writes depth: nothing behind it shows through (item 2)
             PopupLayer = Theme.MakeRect(Root, "PopupLayer", 0f, 0f, W, H);
@@ -191,7 +199,8 @@ namespace AoQModManager.UI
         internal void Destroy()
         {
             foreach (var v in views.Values) { try { v.W?.Unbind(); } catch { } }
-            views.Clear();
+            foreach (var v in pinnedViews.Values) { try { v.W?.Unbind(); } catch { } }
+            views.Clear(); pinnedViews.Clear(); pinnedItems.Clear();
             pool.Clear();
             if (Go != null) UnityEngine.Object.Destroy(Go);
             Go = null;
@@ -336,11 +345,13 @@ namespace AoQModManager.UI
             ctx.Popups = ServiceHub.Popups;
 
             BuildItems(page, gates);
+            ArrangePinned();
             layout.Arrange(Theme.RowGap);
             scroll = Mathf.Clamp(scroll, 0f, MaxScroll);
             if (revealKey != null) { RevealGroup(revealKey); revealKey = null; }
             SetContentPos();
             SyncViews(true);
+            SyncPinned();
             Chrome(nav, gates, true);
         }
 
@@ -390,6 +401,7 @@ namespace AoQModManager.UI
         {
             var items = layout.Items;
             items.Clear();
+            pinnedItems.Clear();
             if (page == null) return;
             if (page.HeaderImage != null)
             {
@@ -415,6 +427,11 @@ namespace AoQModManager.UI
             {
                 if (!Gates.IsVisible(e, gates)) continue;
                 var f = FactoryFor(e);
+                if (e.PinBottom && !(f is IRowExpander) && pinnedItems.Count < MaxPinned)
+                {
+                    pinnedItems.Add(new RowItem { Entry = e, Factory = f, PoolKey = f.PoolKey, Key = "pin:" + KeyFor(e, f), H = HeightFor(e, f) });
+                    continue;
+                }
                 if (f is IRowExpander ex)
                 {
                     try { ex.Expand(e, ctx, items); }
@@ -469,9 +486,9 @@ namespace AoQModManager.UI
         /// Moves the top of the row viewport (and the scrollbar) to y; the bottom stays above the footer.
         internal void SetViewTop(float top)
         {
-            top = Mathf.Clamp(top, TopY, FooterY - 4f - 3f * Theme.RowH);
+            top = Mathf.Clamp(top, TopY, Mathf.Max(TopY, ViewBottom - 3f * Theme.RowH));
             if (Mathf.Abs(top - viewTop) < 0.01f) return;
-            viewTop = top; viewH = FooterY - 4f - top;
+            viewTop = top; viewH = ViewBottom - top;
             if (viewport != null) Theme.Place(viewport, ContentX, viewTop, ContentW, viewH);
             if (track != null) Theme.Place(track, ContentX + ContentW + 6f, viewTop, 5f, viewH);
             scroll = Mathf.Clamp(scroll, 0f, MaxScroll);
@@ -540,6 +557,61 @@ namespace AoQModManager.UI
             }
         }
 
+        /// Stacks the pinned rows above the footer and shrinks the scrolling viewport by their height.
+        private void ArrangePinned()
+        {
+            float h = 0f;
+            foreach (var it in pinnedItems) { it.Y = h + Theme.RowGap; h = it.Y + it.H; }
+            if (Mathf.Abs(h - pinnedH) < 0.01f) return;
+            pinnedH = h;
+            viewTop = Mathf.Clamp(viewTop, TopY, Mathf.Max(TopY, ViewBottom - 3f * Theme.RowH));
+            viewH = ViewBottom - viewTop;
+            if (viewport != null) Theme.Place(viewport, ContentX, viewTop, ContentW, viewH);
+            if (track != null) Theme.Place(track, ContentX + ContentW + 6f, viewTop, 5f, viewH);
+            if (pinnedHolder != null) Theme.Place(pinnedHolder, ContentX, ViewBottom, ContentW, pinnedH);
+        }
+
+        private void SyncPinned()
+        {
+            if (pinnedHolder == null) return;
+            foreach (var v in pinnedViews.Values) v.Seen = false;
+            foreach (var it in pinnedItems)
+            {
+                if (pinnedViews.TryGetValue(it.Key, out var v) && v.Pool == it.PoolKey && v.W?.Rect != null)
+                {
+                    v.Seen = true;
+                    if (v.Entry != it.Entry) Rebind(v, it);
+                    else { Resync(it.Entry); Guarded(it.Entry, () => v.W.Tick()); }
+                    v.Tag.Item = it;
+                    Theme.Place(v.W.Rect, 0f, it.Y, ContentW, it.H);
+                    continue;
+                }
+                if (v != null) { pool.Return(v.Pool, v.W); pinnedViews.Remove(it.Key); }
+                var f = it.Factory ?? CoreWidgets.Placeholder;
+                IWidget w = null;
+                try { w = pool.Take(it.PoolKey, () => f.Create(pinnedHolder, ctx)); }
+                catch (Exception x) { Plugin.LogOnce("create:" + it.PoolKey, "creating a '" + it.PoolKey + "' row view threw: " + x); }
+                if (w == null || w.Rect == null) continue;
+                if (w.Rect.parent != pinnedHolder) w.Rect.SetParent(pinnedHolder, false);
+                var tag = w.Rect.GetComponent<RowTag>() ?? w.Rect.gameObject.AddComponent<RowTag>();
+                tag.Owner = this;
+                v = new View { W = w, Pool = it.PoolKey, Tag = tag, Seen = true };
+                pinnedViews[it.Key] = v;
+                Rebind(v, it);
+                Theme.SetLayer(w.Rect, Theme.Layer);
+                Theme.Place(w.Rect, 0f, it.Y, ContentW, it.H);
+            }
+            drop.Clear();
+            foreach (var kv in pinnedViews) if (!kv.Value.Seen) drop.Add(kv.Key);
+            foreach (var k in drop)
+            {
+                var v = pinnedViews[k];
+                if (hoverTag == v.Tag) hoverTag = null;
+                pool.Return(v.Pool, v.W);
+                pinnedViews.Remove(k);
+            }
+        }
+
         private void Rebind(View v, RowItem it)
         {
             if (v.Entry != null) { try { v.W.Unbind(); } catch { } }
@@ -572,7 +644,8 @@ namespace AoQModManager.UI
         private void ClearViews()
         {
             foreach (var v in views.Values) pool.Return(v.Pool, v.W);
-            views.Clear();
+            foreach (var v in pinnedViews.Values) pool.Return(v.Pool, v.W);
+            views.Clear(); pinnedViews.Clear();
             hoverTag = null;
         }
 
@@ -580,6 +653,7 @@ namespace AoQModManager.UI
         internal RectTransform FindRow(string name)
         {
             foreach (var v in views.Values) if (v.W?.Rect != null && v.W.Rect.name == name) return v.W.Rect;
+            foreach (var v in pinnedViews.Values) if (v.W?.Rect != null && v.W.Rect.name == name) return v.W.Rect;
             return null;
         }
 

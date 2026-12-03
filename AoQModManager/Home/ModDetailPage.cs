@@ -82,8 +82,11 @@ namespace AoQModManager.Home
             var upd = svc.FindUpdate(id);
             if (!installed)
             {
-                var e = UpdBits.Button("Install " + c.Name + " " + c.LatestVersion, "Install_" + id, "Install", () => InstallFlow(id, null), "Downloads it now; it is applied the next time the game starts.");
-                e.Enabled = () => !svc.Busy; e.WhyNot = "A download is running";
+                bool staged = svc.Pending.Any(t => t.ModIds.Any(m => string.Equals(m, id, StringComparison.OrdinalIgnoreCase)));
+                var e = UpdBits.Button(staged ? c.Name + " installs when the game restarts" : "Install " + c.Name + " " + c.LatestVersion, "Install_" + id,
+                    staged ? "Pending" : "Install", () => InstallFlow(id, null), "Downloads it now; it is applied the next time the game starts.");
+                e.Enabled = () => !svc.Busy && !staged; e.WhyNot = staged ? "Already downloaded: restart the game to finish (cancel it in Updates)" : "A download is running";
+                e.PinBottom = true;
                 p.Add(e);
             }
             else if (upd != null)
@@ -91,6 +94,7 @@ namespace AoQModManager.Home
                 var e = UpdBits.Button("Update to " + upd.NewVersion, "Update_" + id, "Update", () => svc.Update(id, UpdBits.Report), Engine.Size(upd.SizeBytes));
                 e.Info = upd.Changelog;
                 e.Enabled = () => !svc.Busy; e.WhyNot = "A download is running";
+                e.PinBottom = true;
                 p.Add(e);
             }
             if (c.Versions.Count > 1 || (installed && c.Versions.Count > 0))
@@ -111,7 +115,9 @@ namespace AoQModManager.Home
             if (!string.IsNullOrEmpty(c.GitHubUrl) && UrlPolicy.Check(c.GitHubUrl) == null)
             {
                 string url = c.GitHubUrl;
-                p.Add(UpdBits.Button("Open GitHub", "OpenGitHub", "Open", () => Application.OpenURL(url), url, "Open " + url + " in your browser?"));
+                var gh = UpdBits.Button("Open GitHub", "OpenGitHub", "Open", () => Application.OpenURL(url), url, "Open " + url + " in your browser?");
+                gh.PinBottom = true;
+                p.Add(gh);
             }
             if (installed && inst.Guid != null)
             {

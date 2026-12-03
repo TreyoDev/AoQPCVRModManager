@@ -31,6 +31,7 @@ namespace AoQModManager.Model
         internal EntryKind Kind;
         internal string UnknownKind;          // Kind == Unknown: the kind string from the newer bridge
         internal string Id;                   // Id(...) override; else names come from Label (UI/Naming.cs)
+        internal bool PinBottom;              // drawn under the scrolling rows, always visible (at most Panel.MaxPinned per page)
         internal string Label;
         internal EntryOrigin Origin;
         internal string OwnerName;            // mod display name, for logs ("Toggle 'Fly' of SomeMod threw ...")
